@@ -51,6 +51,12 @@ Click **Create**, then **Download JSON** and keep the file somewhere private. It
 - [ ] The OAuth client JSON is downloaded and kept private
 
 ## Current state (2026-12-03)
+- **Connected and live.** Owner account vatsalharkhani3@gmail.com granted Drive (app files only) + Gmail send.
+  Render has GOOGLE_CLIENT_SECRET (secret ending `afkL`, the only one; older secrets deleted) and GOOGLE_REFRESH_TOKEN.
+- Live test passed: invite email, tenant form on Cloudflare, direct-to-Drive uploads, submit, PDF, tenant + office emails,
+  admin sign-in, countersign, final email. Test record: INS-20261203-5BU45H (can be archived in the admin).
+- To reconnect Google later (e.g. after a password change): open /api/v1/setup/google, sign in as the owner, and replace
+  GOOGLE_REFRESH_TOKEN in Render with the new key.
 - Project: `Property Inspection`, ID `property-inspection-516607`, **no billing account linked**.
 - APIs enabled: Drive, Sheets, Gmail.
 - Branding: app name, support/contact email, home page, privacy policy and terms links on the tenant site; authorized domains `property-inspection-system.onrender.com` and `vatsalharkhani5911.workers.dev`.
