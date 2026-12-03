@@ -57,6 +57,12 @@ const en = {
   recDenied: 'The camera could not be opened here. Please use "Choose a video" instead.',
   recMax: (mb: number) => `Recording stops by itself at ${mb} MB (about 20 minutes).`,
   condition: 'Condition', comments: 'Comments', item: 'Item', photos: 'Files',
+  errors: {
+    INVITE_NOT_FOUND: 'This link is not valid. Please contact B. Chanda Realty for a new one.',
+    INVITE_EXPIRED: 'This link has expired. Please contact B. Chanda Realty for a new one.',
+    NOT_CONNECTED: 'The service is not available right now. Please try again in a few minutes.',
+    NETWORK: 'Connection problem. Please check your internet and try again.',
+  } as Record<string, string>,
 };
 export type TenantDict = typeof en;
 
@@ -117,6 +123,12 @@ const fr: TenantDict = {
   recDenied: "La caméra n'a pas pu être ouverte ici. Utilisez plutôt « Choisir une vidéo ».",
   recMax: (mb) => `L'enregistrement s'arrête tout seul à ${mb} Mo (environ 20 minutes).`,
   condition: 'État', comments: 'Commentaires', item: 'Élément', photos: 'Fichiers',
+  errors: {
+    INVITE_NOT_FOUND: "Ce lien n'est pas valide. Veuillez communiquer avec B. Chanda Realty pour en obtenir un nouveau.",
+    INVITE_EXPIRED: 'Ce lien a expiré. Veuillez communiquer avec B. Chanda Realty pour en obtenir un nouveau.',
+    NOT_CONNECTED: "Le service n'est pas disponible pour le moment. Veuillez réessayer dans quelques minutes.",
+    NETWORK: 'Problème de connexion. Vérifiez votre accès Internet et réessayez.',
+  },
 };
 
 export const tenantStrings = (l: Lang) => (l === 'fr' ? fr : en);

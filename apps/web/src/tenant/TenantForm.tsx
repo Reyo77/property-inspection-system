@@ -74,7 +74,7 @@ function Problem({ t, error, onRetry }: { t: TenantDict; error: ApiError; onRetr
   return (
     <section className="space-y-4 rounded-xl border border-line bg-white p-6">
       <h1 className="text-xl font-semibold">{t.errorTitle}</h1>
-      <p>{error.message}</p>
+      <p>{t.errors[error.code] ?? error.message}</p>
       {onRetry && <button type="button" className="btn-primary" onClick={onRetry}>{t.tryAgain}</button>}
       <p className="text-sm text-muted">{t.contact} <a className="text-brand underline" href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a> · {COMPANY.phones.join(' · ')}</p>
     </section>
@@ -223,7 +223,7 @@ function Form({ t, token, inv }: { t: TenantDict; token: string; inv: Invite }) 
         const map: Record<string, string> = { name: t.mName, email: t.mEmail, inspectionDate: t.mDate, agree: t.mAgree, signature: t.mSig, walkthrough: t.mVideo };
         setMissing(err.fields.map((x) => map[x] ?? (x.endsWith('.comment') ? t.mComment(itemLabel(x.split('.')[1]!)) : x.startsWith('items.') ? t.mCond(itemLabel(x.split('.')[1]!)) : x)));
       }
-      setSubmitError(err.message);
+      setSubmitError(t.errors[err.code] ?? err.message);
     } finally { setSubmitting(false); }
   };
 
