@@ -2,7 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import type { Env } from '../config/env.js';
 import { LOGIN_SCOPES, oauthClient } from '../google/auth.js';
-import { cookieOpts, requireAdmin, requireCsrf, sessionCookie, type Session } from '../middleware/auth.js';
+import { clearOpts, cookieOpts, requireAdmin, requireCsrf, sessionCookie, type Session } from '../middleware/auth.js';
 import { ok } from '../middleware/errors.js';
 import { randomToken, sign, verify } from '../security/crypto.js';
 
@@ -28,7 +28,7 @@ export function authRouter(env: Env) {
 
   r.get('/google/callback', async (req, res) => {
     const saved = verify<{ state: string; nonce: string; verifier: string; next: string }>((req.cookies as Record<string, string>)[stateCookie], env.SESSION_SECRET);
-    res.clearCookie(stateCookie, { path: '/api/v1/auth' });
+    res.clearCookie(stateCookie, clearOpts(env, '/api/v1/auth'));
     if (!saved || req.query.state !== saved.state || typeof req.query.code !== 'string') return res.redirect('/admin/login?error=expired');
     try {
       const client = oauthClient(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, redirectUri);
@@ -51,7 +51,7 @@ export function authRouter(env: Env) {
   });
 
   r.post('/logout', requireAdmin(env), requireCsrf(env), (_req, res) => {
-    res.clearCookie(sessionCookie(env), { path: '/' });
+    res.clearCookie(sessionCookie(env), clearOpts(env));
     ok(res, { signedOut: true });
   });
   return r;

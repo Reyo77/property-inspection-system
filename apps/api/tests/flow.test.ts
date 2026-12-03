@@ -1,7 +1,8 @@
 import { PDFDocument } from 'pdf-lib';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { answers, jpeg, mp4, setup } from './helpers.js';
+import { sign } from '../src/security/crypto.js';
+import { SECRET, answers, jpeg, mp4, setup } from './helpers.js';
 
 type S = ReturnType<typeof setup>;
 let s: S;
@@ -33,6 +34,20 @@ describe('admin access', () => {
     const other = s.admin('stranger@example.com');
     expect((await request(s.app).get('/api/v1/admin/inspections').set('Cookie', other.cookie)).status).toBe(401);
     expect((await request(s.app).get('/api/v1/auth/me').set('Cookie', a.cookie)).body.data.email).toBe('boss@example.com');
+  });
+});
+
+describe('sign out (production cookies)', () => {
+  it('removes the secure session cookie with matching attributes', async () => {
+    const p = setup({ NODE_ENV: 'production' });
+    const cookie = '__Host-pis_session=' + sign({ email: 'boss@example.com', name: 'B', sub: '1', csrf: 'c'.repeat(32) }, SECRET, 3600);
+    const r = await request(p.app).post('/api/v1/auth/logout').set('Cookie', cookie).set('X-CSRF-Token', 'c'.repeat(32));
+    expect(r.status).toBe(200);
+    const sc = String(r.headers['set-cookie']);
+    expect(sc).toMatch(/__Host-pis_session=;/);
+    expect(sc).toMatch(/Secure/);
+    expect(sc).toMatch(/Path=\//);
+    expect(sc).toMatch(/Expires=Thu, 01 Jan 1970/);
   });
 });
 

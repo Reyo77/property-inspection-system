@@ -5,6 +5,8 @@ import { AppError } from './errors.js';
 
 export type Session = { email: string; name: string; sub: string; csrf: string };
 export const sessionCookie = (env: Env) => (env.NODE_ENV === 'production' ? '__Host-pis_session' : 'pis_session');
+/** Removing a cookie needs the same attributes it was set with (a __Host- cookie is ignored without Secure). */
+export const clearOpts = (env: Env, path = '/') => ({ httpOnly: true, secure: env.NODE_ENV === 'production', sameSite: 'lax' as const, path });
 export const cookieOpts = (env: Env, maxAgeMs: number) => ({ httpOnly: true, secure: env.NODE_ENV === 'production', sameSite: 'lax' as const, path: '/', maxAge: maxAgeMs });
 
 export function requireAdmin(env: Env) {

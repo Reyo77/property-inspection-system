@@ -6,7 +6,7 @@ import { OWNER_SCOPES, oauthClient, ownerTokenSource } from '../google/auth.js';
 import { googleDrive } from '../google/drive.js';
 import { gmailMailer } from '../google/gmail.js';
 import { googleSheets } from '../google/sheets.js';
-import { cookieOpts } from '../middleware/auth.js';
+import { clearOpts, cookieOpts } from '../middleware/auth.js';
 import { esc } from '../services/emails.js';
 import { randomToken, sign, verify } from '../security/crypto.js';
 
@@ -48,7 +48,7 @@ export function setupRouter(ctx: Ctx) {
   r.get('/google/callback', async (req, res) => {
     const fail = (msg: string) => res.status(400).type('html').send(page('Connection failed', `<h1 class="err">Connection failed</h1><p>${esc(msg)}</p><p><a class="b" href="/api/v1/setup/google">Try again</a></p>`));
     const saved = verify<{ state: string; verifier: string }>((req.cookies as Record<string, string>)[cookie], env.SESSION_SECRET);
-    res.clearCookie(cookie, { path: '/api/v1/setup' });
+    res.clearCookie(cookie, clearOpts(env, '/api/v1/setup'));
     if (!saved || req.query.state !== saved.state) return fail('The sign-in expired or did not start here.');
     if (typeof req.query.code !== 'string') return fail('Google did not grant access.');
     try {
