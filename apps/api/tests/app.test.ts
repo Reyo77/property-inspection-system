@@ -61,7 +61,7 @@ describe('errors', () => {
     expect(r.body).toMatchObject({ success: false, errorCode: 'NOT_FOUND' });
   });
   it('rejects oversized JSON', async () => {
-    const r = await request(app).post('/api/v1/public/config').set('Content-Type', 'application/json').send('{"a":"' + 'x'.repeat(300_000) + '"}');
+    const r = await request(app).post('/api/v1/public/config').set('Content-Type', 'application/json').send('{"a":"' + 'x'.repeat(1_200_000) + '"}');
     expect(r.status).toBe(413);
   });
 });

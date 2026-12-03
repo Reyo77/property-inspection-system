@@ -8,6 +8,8 @@ const schema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   APP_TIMEZONE: z.string().default('America/Montreal'),
   PUBLIC_FRONTEND_URL: z.string().default(''),
+  API_PUBLIC_URL: z.string().default(''),
+  RENDER_EXTERNAL_URL: z.string().default(''),
   ALLOWED_ORIGINS: z.string().default(''),
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
@@ -41,6 +43,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env) {
   return {
     ...e,
     allowedOrigins: list(e.ALLOWED_ORIGINS),
+    apiPublicUrl: (e.API_PUBLIC_URL || e.RENDER_EXTERNAL_URL || 'http://localhost:' + e.PORT).replace(/\/$/, ''),
+    publicUrl: (e.PUBLIC_FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, ''),
     adminEmails: list(e.ADMIN_EMAILS).map((s) => s.toLowerCase()),
     googleClientConfigured: Boolean(e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET),
     googleConnected: Boolean(e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET && e.GOOGLE_REFRESH_TOKEN),
