@@ -51,11 +51,13 @@ Click **Create**, then **Download JSON** and keep the file somewhere private. It
 - [ ] The OAuth client JSON is downloaded and kept private
 
 ## Current state (2026-12-03)
-- Project: `Property Inspection`, ID `property-inspection-516607`, no billing account linked.
+- Project: `Property Inspection`, ID `property-inspection-516607`, **no billing account linked**.
 - APIs enabled: Drive, Sheets, Gmail.
-- Branding done; scopes saved (openid, userinfo.email, userinfo.profile, drive.file, gmail.send).
-- Test users: vatsalharkhani3@gmail.com, saichandaconsult@gmail.com.
-- OAuth client `Inspection server` (Web application) created; JSON downloaded by the owner. Redirect URIs to add after deploy:
-  - `https://property-inspection-system.onrender.com/...` (exact paths come with the code).
-- Publishing status: Testing. **Publish app** is disabled until Branding has a home page and privacy policy URL; do it right after the first deploy.
+- Branding: app name, support/contact email, home page, privacy policy and terms links on the tenant site; authorized domains `property-inspection-system.onrender.com` and `vatsalharkhani5911.workers.dev`.
+- Scopes: openid, userinfo.email, userinfo.profile, drive.file, gmail.send.
+- Audience: External, **In production** (unverified; fine for the 2 people who sign in; Google shows an "unverified app" warning to click through). Test users: vatsalharkhani3@gmail.com, saichandaconsult@gmail.com.
+- OAuth client `Inspection server` (Web application). Client ID is in Render as `GOOGLE_CLIENT_ID`. Redirect URIs:
+  - `https://property-inspection-system.onrender.com/api/v1/auth/google/callback`
+  - `https://property-inspection-system.onrender.com/api/v1/setup/google/callback`
+- Owner action: paste `GOOGLE_CLIENT_SECRET` into Render (Environment). `GOOGLE_REFRESH_TOKEN` comes from the one-time connection page once that feature ships.
 - Before go-live: add a new client secret and disable the first one.
