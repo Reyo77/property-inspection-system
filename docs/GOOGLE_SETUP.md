@@ -1,6 +1,6 @@
 # Google Cloud setup (one time)
 
-Do every step signed in as **vatsalharkhani3@gmail.com**. Never add a billing account or start a paid trial. Keep the Client secret private: it goes into Render only, never into chat, email or GitHub.
+Do every step signed in as **vatsalharkhani3@gmail.com**. Never add a billing account or start a paid trial; the project must show no linked billing account. Keep the Client secret private: it goes into Render only, never into chat, email or GitHub.
 
 ## 1. Create the project
 1. Open https://console.cloud.google.com and accept the terms if asked.
@@ -29,7 +29,7 @@ Click **Update**, then **Save**.
 
 ## 5. Who can sign in
 Google Auth Platform › **Audience**:
-1. **Test users › Add users**: vatsalharkhani3@gmail.com and b.chandarealtyinc@hotmail.com. Save.
+1. **Test users › Add users**: vatsalharkhani3@gmail.com and saichandaconsult@gmail.com (the boss's Google account). Save.
 2. Click **Publish app** › Confirm, so the status shows **In production**.
    - Why: in Testing, Google's sign-in permission expires every 7 days and the system would stop until someone reconnects.
    - Google will show an "unverified app" warning when you connect. That's expected for a private app used by 2 people: click Advanced › Go to the app.
@@ -49,3 +49,13 @@ Click **Create**, then **Download JSON** and keep the file somewhere private. It
 - [ ] Audience is External and **In production** (or tell the developer it's greyed out)
 - [ ] Both emails are listed as test users
 - [ ] The OAuth client JSON is downloaded and kept private
+
+## Current state (2026-12-03)
+- Project: `Property Inspection`, ID `property-inspection-516607`, no billing account linked.
+- APIs enabled: Drive, Sheets, Gmail.
+- Branding done; scopes saved (openid, userinfo.email, userinfo.profile, drive.file, gmail.send).
+- Test users: vatsalharkhani3@gmail.com, saichandaconsult@gmail.com.
+- OAuth client `Inspection server` (Web application) created; JSON downloaded by the owner. Redirect URIs to add after deploy:
+  - `https://property-inspection-system.onrender.com/...` (exact paths come with the code).
+- Publishing status: Testing. **Publish app** is disabled until Branding has a home page and privacy policy URL; do it right after the first deploy.
+- Before go-live: add a new client secret and disable the first one.
