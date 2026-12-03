@@ -1,0 +1,39 @@
+# Reference copy of the Render settings (the service was created in the dashboard).
+# Free plan only. No disks, no cron jobs, no workers.
+services:
+  - type: web
+    name: property-inspection-system
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_TIMEZONE
+        value: America/Montreal
+      - key: PUBLIC_FRONTEND_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REFRESH_TOKEN
+        sync: false
+      - key: GOOGLE_OWNER_EMAIL
+        value: vatsalharkhani3@gmail.com
+      - key: ADMIN_EMAILS
+        value: saichandaconsult@gmail.com,vatsalharkhani3@gmail.com
+      - key: ADMIN_NOTIFICATION_EMAIL
+        value: b.chandarealtyinc@hotmail.com
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: SETUP_KEY
+        generateValue: true
