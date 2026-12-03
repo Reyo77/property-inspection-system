@@ -1,0 +1,21 @@
+# dependencies
+node_modules/
+# builds
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+# secrets: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+client_secret*.json
+credentials*.json
+token*.json
+# editors / OS
+.DS_Store
+.vscode/
+.idea/
+*.log

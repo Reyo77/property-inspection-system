@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Move-in inspection</title>
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('mi_theme'); } catch (e) { /* storage blocked */ }
+  if (t !== 'light' && t !== 'dark') t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<style>
+  :root{
+    --brand:#2f6b2f; --brand-dark:#234f23; --brand-soft:#eaf3e7;
+    --ink:#1d2321; --muted:#5e6a64; --line:#dde3df; --bg:#f4f6f4; --card:#fff;
+    --warn:#b45309; --warn-soft:#fdf0e3; --err:#b3261e; --err-soft:#fdecea; --ok:#2f6b2f;
+    --radius:12px;
+    --field:#fff; --field-line:#c9d1cc; --soft:#fafbfa; --chip:#fff; --brand-ink:#2f6b2f; --warn-ink:#b45309; --warn-note:#7a3e05;
+    --info-bg:#eef3f8; --info-ink:#24425f; --invalid-bg:#fffafa; --invalid-line:#f0b9b4; --done-line:#b7d3b0;
+    --bar:#e1e7e3; --thumb:#e7ece9; --th:#f6f8f6; --stmt:#fbfcfb; --demo-bg:#fff8d6; --demo-ink:#6b5500; --demo-line:#f0e3a0;
+    color-scheme:light;
+  }
+  :root[data-theme="dark"]{
+    --brand:#2f6b2f; --brand-dark:#3b833b; --brand-soft:#1d2b1d;
+    --ink:#e6ebe8; --muted:#a2aea8; --line:#2f3833; --bg:#111513; --card:#1a1f1c;
+    --warn:#b45309; --warn-soft:#33261a; --err:#ff8a80; --err-soft:#3a1f1e; --ok:#8fd18f;
+    --field:#141916; --field-line:#3b4640; --soft:#171c19; --chip:#202622; --brand-ink:#8fd18f; --warn-ink:#f2b36b; --warn-note:#f2c896;
+    --info-bg:#1b2632; --info-ink:#b8d2ec; --invalid-bg:#2a1a19; --invalid-line:#7a3a35; --done-line:#2f5a2f;
+    --bar:#2f3833; --thumb:#252d29; --th:#212723; --stmt:#171c19; --demo-bg:#3a3215; --demo-ink:#f2dc8a; --demo-line:#5c4f1f;
+    color-scheme:dark;
+  }
+  :root[data-theme="dark"] header.top img{background:#fff;border-radius:8px;padding:4px 6px}
+  html{background:var(--bg)}
+  .topright{display:flex;gap:8px;align-items:center}
+  .recwrap{margin-top:10px;text-align:center}
+  .recwrap.small{display:inline-block;margin:0 0 0 8px;text-align:left;vertical-align:top}
+  .btn.recopen{width:100%;border-color:#c62828;color:#c62828}
+  :root[data-theme="dark"] .btn.recopen{border-color:#ff8a80;color:#ff8a80}
+  .recwrap.small .btn.recopen{width:auto}
+  .recfast{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .rec{position:fixed;inset:0;z-index:100;background:#000;color:#fff;display:flex;flex-direction:column}
+  .rec video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+  .rec .rtop{position:relative;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;gap:10px;background:linear-gradient(#000a,#0000)}
+  .rec .rtime{font:600 16px/1 -apple-system,Segoe UI,Roboto,sans-serif;display:flex;align-items:center;gap:8px}
+  .rec .rdot{width:12px;height:12px;border-radius:50%;background:#e53935;visibility:hidden}
+  .rec.on .rdot{visibility:visible;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .rec .rx{background:#0008;color:#fff;border:0;border-radius:999px;width:40px;height:40px;font-size:18px;cursor:pointer}
+  .rec .rmsg{position:relative;margin:0 14px;padding:8px 12px;border-radius:10px;background:#0009;font-size:14px;line-height:1.4}
+  .rec .rmsg:empty{display:none}
+  .rec .rbottom{position:relative;margin-top:auto;padding:18px 14px calc(22px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:28px;background:linear-gradient(#0000,#000a)}
+  .rec .rbig{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#e53935;cursor:pointer;padding:0;transition:border-radius .15s}
+  .rec.on .rbig{border-radius:18px;background:#e53935;width:64px;height:64px}
+  .rec .rside{background:#0008;color:#fff;border:0;border-radius:999px;width:48px;height:48px;font-size:20px;cursor:pointer}
+  .rec .rside[disabled]{visibility:hidden}
+  .rec .rreview{display:flex;gap:10px;width:100%;max-width:420px}
+  .rec .rreview .btn{flex:1}
+  .themebtn{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;width:38px;height:38px;font-size:17px;line-height:1;cursor:pointer;display:inline-grid;place-items:center;padding:0}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+  .wrap{max-width:760px;margin:0 auto;padding:0 14px 120px}
+  .demo{background:var(--demo-bg);color:var(--demo-ink);text-align:center;font-size:13px;padding:6px 10px;border-bottom:1px solid var(--demo-line)}
+  header.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 2px 8px;flex-wrap:wrap}
+  header.top .brand{display:flex;gap:14px;align-items:flex-start}
+  header.top img{height:46px;width:auto}
+  header.top .co{font-size:12.5px;line-height:1.35;color:var(--muted)}
+  .lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:var(--chip);padding:3px}
+  .lang button{border:0;background:none;font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;cursor:pointer;color:var(--muted)}
+  .lang button.on{background:var(--brand);color:#fff}
+  h1{font-size:22px;line-height:1.25;margin:10px 2px 6px}
+  .lead{color:var(--muted);margin:0 2px 14px;font-size:15px}
+  .steps{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--bg);padding:8px 0 10px}
+  .steps button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--chip);border-radius:10px;padding:7px 4px;cursor:pointer;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2}
+  .steps button b{font-size:13px;color:var(--ink);font-weight:600}
+  .steps button.done{border-color:var(--done-line);background:var(--brand-soft)}
+  .steps button.done b{color:var(--brand-ink)}
+  .steps button.bad{border-color:var(--invalid-line);background:var(--err-soft)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 16px;margin:12px 0;scroll-margin-top:70px}
+  .card h2{font-size:18px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-size:14px;flex:none}
+  .pill{font-size:11.5px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;background:var(--warn-soft);color:var(--warn-ink);padding:2px 8px;border-radius:999px}
+  .hint{color:var(--muted);font-size:14px;margin:2px 0 12px}
+  label.f{display:block;margin:12px 0 0}
+  label.f>span{display:block;font-weight:600;font-size:14.5px;margin-bottom:4px}
+  label.f>small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
+  input[type=text],input[type=email],input[type=date],textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--field-line);border-radius:9px;background:var(--field);color:var(--ink)}
+  input:focus,textarea:focus{outline:2px solid #9cc59266;border-color:var(--brand)}
+  textarea{min-height:64px;resize:vertical}
+  .locked{padding:10px 12px;border:1px dashed var(--field-line);border-radius:9px;background:var(--soft)}
+  .invalid input,.invalid textarea,input.invalid,textarea.invalid{border-color:var(--err)!important;background:var(--invalid-bg)}
+  .item{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
+  .item.invalid{border-color:var(--invalid-line);background:var(--invalid-bg)}
+  .item-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+  .item-name{font-weight:600}
+  .tick{color:var(--ok);font-weight:700;font-size:13px}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{flex:1 1 0;min-width:96px;min-height:44px;font:inherit;font-size:14px;border:1px solid var(--field-line);background:var(--chip);border-radius:9px;cursor:pointer;padding:6px 8px;color:var(--ink)}
+  .seg button.on.good{background:var(--brand);border-color:var(--brand);color:#fff}
+  .seg button.on.maint{background:var(--warn);border-color:var(--warn);color:#fff}
+  .seg button.on.na{background:#6b7570;border-color:#6b7570;color:#fff}
+  .item textarea{margin-top:8px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:15px;font-weight:600;border-radius:10px;padding:10px 16px;border:1px solid var(--brand);background:var(--chip);color:var(--brand-ink);cursor:pointer;min-height:44px;text-decoration:none}
+  .btn.small{font-size:13.5px;padding:6px 12px;min-height:36px;font-weight:600}
+  .btn.primary{background:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-dark)}
+  .btn.big{width:100%;font-size:17px;padding:14px 16px}
+  .btn[disabled]{opacity:.55;cursor:not-allowed}
+  .btn.ghost{border-color:var(--field-line);color:var(--muted)}
+  .filebtn{position:relative;overflow:hidden}
+  .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+  .uploads{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .up{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--soft)}
+  .up .thumb{width:56px;height:56px;border-radius:8px;background:var(--thumb);flex:none;overflow:hidden;display:grid;place-items:center;color:var(--muted);font-size:22px}
+  .up .thumb img,.up .thumb video{width:100%;height:100%;object-fit:cover}
+  .up .meta{flex:1;min-width:0}
+  .up .name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .up .status{font-size:12.5px;color:var(--muted)}
+  .up .status.err{color:var(--err)}
+  .up .status.ok{color:var(--ok);font-weight:600}
+  .bar{height:6px;background:var(--bar);border-radius:99px;overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;width:0;background:var(--brand);transition:width .3s}
+  .up .acts{display:flex;gap:6px;flex:none}
+  .linkbtn{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:4px}
+  .video-big{display:block;width:100%;max-height:320px;border-radius:10px;background:#000;margin-top:8px}
+  .tips{margin:6px 0 14px;padding-left:20px;color:var(--ink);font-size:14.5px}
+  .tips li{margin:3px 0}
+  .note{font-size:13.5px;padding:10px 12px;border-radius:9px;margin:10px 0 0}
+  .note.warn{background:var(--warn-soft);color:var(--warn-note)}
+  .note.err{background:var(--err-soft);color:var(--err)}
+  .note.ok{background:var(--brand-soft);color:var(--brand-ink)}
+  .note.info{background:var(--info-bg);color:var(--info-ink)}
+  hr.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
+  .stmt{background:var(--stmt);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-family:Georgia,"Times New Roman",serif;font-size:15.5px;line-height:1.55}
+  .stmt p{margin:0 0 10px}.stmt p:last-child{margin:0}
+  .stmt u{font-weight:700}
+  .check{display:flex;gap:10px;align-items:flex-start;margin:14px 0 6px;font-size:15px;cursor:pointer}
+  .check input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--brand)}
+  .small{font-size:13px;color:var(--muted)}
+  .sigbox{position:relative;margin-top:10px}
+  .sigbox canvas{display:block;width:100%;height:190px;border:1.5px solid var(--field-line);border-radius:10px;background:#fff;touch-action:none;cursor:crosshair}
+  .sigbox .base{position:absolute;left:18px;right:18px;bottom:44px;border-bottom:1.5px dashed #c6ccc8;pointer-events:none}
+  .sigbox .x{position:absolute;left:18px;bottom:48px;color:#a0aaa4;font-size:20px;pointer-events:none}
+  .sigbox .ph{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#9aa49e;font-size:13px;pointer-events:none}
+  .sigbox.has .ph{display:none}
+  .sigtools{display:flex;justify-content:flex-end;margin-top:4px}
+  .lockwrap{position:relative}
+  .lockwrap.off .lockbody{opacity:.35;pointer-events:none;filter:grayscale(.4)}
+  .lockmsg{display:none;margin:4px 0 14px}
+  .lockwrap.off .lockmsg{display:block}
+  .missing{margin:12px 0 0;padding:10px 12px 10px 30px;background:var(--err-soft);color:var(--err);border-radius:9px;font-size:14px}
+  .missing li{margin:2px 0}
+  .missing b{display:block;margin-left:-18px;margin-bottom:2px}
+  .center{text-align:center}
+  .big-ok{width:64px;height:64px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:34px;margin:26px auto 8px}
+  table.sum{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+  table.sum th,table.sum td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  table.sum th{background:var(--th);font-weight:600}
+  table.sum td.maint{color:var(--warn-ink);font-weight:700}
+  dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:6px 0 0;font-size:14.5px}
+  dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;word-break:break-word}
+  .spin{width:18px;height:18px;border:2.5px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:sp 0.8s linear infinite;display:inline-block}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:24px}
+  @media (min-width:600px){ h1{font-size:26px} .card{padding:22px 22px} header.top img{height:56px} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="application/json" id="boot"><?!= BOOT ?></script>
+<script>
+(function () {
+'use strict';
+
+// ---------------------------------------------------------------------------
+// Boot data (filled in by Google Apps Script). Opened as a plain file it runs
+// as a preview where nothing is saved.
+// ---------------------------------------------------------------------------
+var BOOT = null;
+try { BOOT = JSON.parse(document.getElementById('boot').textContent); } catch (e) { BOOT = null; }
+var LIVE = !!(BOOT && window.google && google.script && google.script.run);
+if (!BOOT) BOOT = demoBoot();
+var CFG = BOOT.config;
+var LOGO = 'data:image/png;base64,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';
+
+// ---------------------------------------------------------------------------
+// Text (English / Français)
+// ---------------------------------------------------------------------------
+var I = {
+  en: {
+    title: 'Confirmation of Apartment Condition at Move-In',
+    lead: 'Please fill this in while you walk through the apartment. It takes about 10 minutes on your phone.',
+    steps: ['Details', 'Appliances', 'Video', 'Sign'],
+    s1: 'Your details', name: 'Full name', nameHint: 'As written on your lease', email: 'Email',
+    emailHint: 'We will email you a signed copy', address: 'Apartment address', addressHint: 'Include the unit number',
+    addressLocked: 'Provided by your landlord', date: 'Date of inspection',
+    s2: 'Appliances & utilities',
+    s2hint: 'Choose the condition of each item. If something needs maintenance, describe the problem. A photo helps.',
+    commentOpt: 'Comments (optional)', commentReq: 'Describe the problem (required)', addMedia: 'Add photo / video',
+    s3: 'Walkthrough video', required: 'Required',
+    s3hint: 'Before signing, record one video walking through the whole apartment. It protects both you and the landlord if there is ever a question about the condition at move-in.',
+    tips: ['Go room by room: walls, floors, ceilings, windows and doors',
+      'Show the kitchen, bathroom(s) and every appliance (open the fridge, oven and dishwasher)',
+      'Point out and describe any damage you see',
+      '2 to 5 minutes is usually enough'],
+    record: 'Record or choose a video', addClip: 'Add another clip',
+    tooShort: function (s, m) { return 'Your video is ' + s + ' seconds long. Please film the whole apartment (at least ' + m + ' seconds).'; },
+    other: 'Other photos or videos', optional: 'Optional',
+    otherHint: 'Anything else you want on record, such as scratches, stains or marks on walls.',
+    addOther: 'Add photos / videos',
+    s4: 'Confirm and sign',
+    locked: 'Upload the walkthrough video first. Signing unlocks once it has finished uploading.', goVideo: 'Go to the video section',
+    intro: function (n, a) { return 'I, ' + n + ', acknowledge that I have received possession of the apartment at ' + a + ' in good condition. An inspection was conducted on the following appliances and utilities, confirming their condition at the time of move-in.'; },
+    confirm: 'I confirm that any concerns regarding the condition of the listed appliances and utilities have been noted above and will be communicated to the landlord for appropriate action. Any future issues will be reported in accordance with the rental agreement.',
+    summaryMaint: function (n) { return n === 1 ? '1 item noted as needing maintenance.' : n + ' items noted as needing maintenance.'; },
+    summaryOk: 'No items noted as needing maintenance.',
+    agree: 'I have read the statement above and confirm it is accurate.',
+    esign: 'By signing below, I agree that my electronic signature has the same legal value as my handwritten signature.',
+    signHere: 'Sign here with your finger or mouse', clear: 'Clear',
+    submit: 'Sign and submit', submitting: 'Submitting… please keep this page open',
+    waitUploads: 'Waiting for uploads to finish…',
+    missingTitle: 'Before you can submit:',
+    mName: 'Enter your full name', mEmail: 'Enter a valid email address', mAddress: 'Enter the apartment address',
+    mCond: function (x) { return 'Choose a condition for: ' + x; }, mCondMany: function (n) { return 'Choose a condition for ' + n + ' appliances / utilities'; }, mComment: function (x) { return 'Describe the problem with: ' + x; },
+    mVideo: 'Upload the walkthrough video', mShort: 'Record a longer walkthrough video', mUploads: 'Wait for uploads to finish',
+    mAgree: 'Tick the confirmation box', mSig: 'Sign in the signature box',
+    queued: 'Waiting…', uploading: 'Uploading', uploaded: 'Uploaded', failed: 'Upload failed', retry: 'Retry', remove: 'Remove',
+    minLeft: function (m) { return m <= 1 ? 'about 1 min left' : 'about ' + m + ' min left'; },
+    keepOpen: 'Keep this page open until uploads finish.',
+    notMedia: 'Only photos and videos can be added.', notVideo: 'Please choose a video file.',
+    tooBig: function (mb) { return 'This file is too large (maximum ' + mb + ' MB).'; },
+    restored: 'We restored what you had already entered.',
+    doneTitle: function (n) { return 'Thank you, ' + n + '!'; },
+    doneBody: 'Your signed move-in inspection has been sent to ',
+    doneEmail: function (e) { return 'A copy was emailed to ' + e + '.'; },
+    download: 'Download your signed copy (PDF)',
+    already: 'This inspection has already been signed.', alreadyOn: function (d) { return 'Signed on ' + d + '.'; },
+    errorTitle: 'This link cannot be opened', contact: 'Questions? Contact us:',
+    demo: 'Preview: nothing you enter here is saved or sent.',
+    darkMode: 'Dark mode', lightMode: 'Light mode',
+    recBtn: 'Record in the form', recFaster: 'Faster uploads', recStart: 'Start recording', recStop: 'Stop recording',
+    recUse: 'Use this video', recAgain: 'Record again', recClose: 'Close', recFlip: 'Switch camera', recStarting: 'Opening the camera…',
+    recHint: 'Walk slowly through every room. Tap the red button to start, and again to stop.',
+    recDenied: 'The camera could not be opened here. Please use "Record or choose a video" instead.',
+    recMax: 'Recording stops by itself after 10 minutes.',
+  },
+  fr: {
+    title: "Confirmation de l'état de l'appartement à l'emménagement",
+    lead: "Remplissez ce formulaire en parcourant l'appartement. Cela prend environ 10 minutes sur votre téléphone.",
+    steps: ['Coordonnées', 'Appareils', 'Vidéo', 'Signature'],
+    s1: 'Vos coordonnées', name: 'Nom complet', nameHint: "Tel qu'inscrit sur votre bail", email: 'Courriel',
+    emailHint: 'Nous vous enverrons une copie signée', address: "Adresse de l'appartement", addressHint: "Incluez le numéro d'appartement",
+    addressLocked: 'Fournie par votre propriétaire', date: "Date de l'inspection",
+    s2: 'Appareils et équipements',
+    s2hint: "Indiquez l'état de chaque élément. Si un élément nécessite un entretien, décrivez le problème. Une photo aide.",
+    commentOpt: 'Commentaires (facultatif)', commentReq: 'Décrivez le problème (obligatoire)', addMedia: 'Ajouter photo / vidéo',
+    s3: 'Vidéo de visite', required: 'Obligatoire',
+    s3hint: "Avant de signer, filmez une vidéo en parcourant tout l'appartement. Elle vous protège, vous et le propriétaire, en cas de question sur l'état des lieux à l'emménagement.",
+    tips: ['Pièce par pièce : murs, planchers, plafonds, fenêtres et portes',
+      'Montrez la cuisine, la ou les salles de bain et chaque appareil (ouvrez le réfrigérateur, le four et le lave-vaisselle)',
+      'Montrez et décrivez tout dommage',
+      '2 à 5 minutes suffisent habituellement'],
+    record: 'Filmer ou choisir une vidéo', addClip: 'Ajouter un autre extrait',
+    tooShort: function (s, m) { return 'Votre vidéo dure ' + s + " secondes. Veuillez filmer tout l'appartement (au moins " + m + ' secondes).'; },
+    other: 'Autres photos ou vidéos', optional: 'Facultatif',
+    otherHint: 'Tout autre élément à consigner, par exemple des égratignures, des taches ou des marques sur les murs.',
+    addOther: 'Ajouter photos / vidéos',
+    s4: 'Confirmer et signer',
+    locked: 'Téléversez d’abord la vidéo de visite. La signature sera possible une fois le téléversement terminé.', goVideo: 'Aller à la vidéo',
+    intro: function (n, a) { return 'Je soussigné(e), ' + n + ", reconnais avoir pris possession de l'appartement situé au " + a + " en bon état. Une inspection a été effectuée sur les appareils et équipements suivants, confirmant leur état au moment de l'emménagement."; },
+    confirm: "Je confirme que toutes les préoccupations concernant l'état des appareils et équipements mentionnés ont été notées ci-dessus et seront communiquées au propriétaire pour que les mesures appropriées soient prises. Tout problème futur sera signalé conformément au contrat de bail.",
+    summaryMaint: function (n) { return n === 1 ? '1 élément nécessite un entretien.' : n + ' éléments nécessitent un entretien.'; },
+    summaryOk: "Aucun élément n'a été noté comme nécessitant un entretien.",
+    agree: "J'ai lu la déclaration ci-dessus et je confirme qu'elle est exacte.",
+    esign: 'En signant ci-dessous, je reconnais que ma signature électronique a la même valeur juridique que ma signature manuscrite.',
+    signHere: 'Signez ici avec le doigt ou la souris', clear: 'Effacer',
+    submit: 'Signer et envoyer', submitting: 'Envoi en cours… gardez cette page ouverte',
+    waitUploads: 'En attente de la fin des téléversements…',
+    missingTitle: "Avant d'envoyer :",
+    mName: 'Inscrivez votre nom complet', mEmail: 'Inscrivez une adresse courriel valide', mAddress: "Inscrivez l'adresse de l'appartement",
+    mCond: function (x) { return 'Choisissez un état pour : ' + x; }, mCondMany: function (n) { return 'Choisissez un état pour ' + n + ' appareils / équipements'; }, mComment: function (x) { return 'Décrivez le problème : ' + x; },
+    mVideo: 'Téléversez la vidéo de visite', mShort: 'Filmez une vidéo de visite plus longue', mUploads: 'Attendez la fin des téléversements',
+    mAgree: 'Cochez la case de confirmation', mSig: 'Signez dans la case de signature',
+    queued: 'En attente…', uploading: 'Téléversement', uploaded: 'Téléversé', failed: 'Échec du téléversement', retry: 'Réessayer', remove: 'Retirer',
+    minLeft: function (m) { return m <= 1 ? 'environ 1 min restante' : 'environ ' + m + ' min restantes'; },
+    keepOpen: "Gardez cette page ouverte jusqu'à la fin des téléversements.",
+    notMedia: 'Seules les photos et vidéos peuvent être ajoutées.', notVideo: 'Veuillez choisir un fichier vidéo.',
+    tooBig: function (mb) { return 'Ce fichier est trop volumineux (maximum ' + mb + ' Mo).'; },
+    restored: 'Nous avons récupéré ce que vous aviez déjà inscrit.',
+    doneTitle: function (n) { return 'Merci, ' + n + ' !'; },
+    doneBody: "Votre inspection d'emménagement signée a été envoyée à ",
+    doneEmail: function (e) { return 'Une copie a été envoyée à ' + e + '.'; },
+    download: 'Télécharger votre copie signée (PDF)',
+    already: 'Cette inspection a déjà été signée.', alreadyOn: function (d) { return 'Signée le ' + d + '.'; },
+    errorTitle: 'Ce lien ne peut pas être ouvert', contact: 'Des questions? Contactez-nous :',
+    demo: "Aperçu : rien de ce que vous inscrivez ici n'est enregistré ni envoyé.",
+    darkMode: 'Mode sombre', lightMode: 'Mode clair',
+    recBtn: 'Filmer dans le formulaire', recFaster: 'Téléversement plus rapide', recStart: "Commencer l'enregistrement", recStop: "Arrêter l'enregistrement",
+    recUse: 'Utiliser cette vidéo', recAgain: 'Filmer à nouveau', recClose: 'Fermer', recFlip: 'Changer de caméra', recStarting: 'Ouverture de la caméra…',
+    recHint: 'Parcourez lentement chaque pièce. Touchez le bouton rouge pour commencer, puis de nouveau pour arrêter.',
+    recDenied: "La caméra n'a pas pu être ouverte ici. Utilisez plutôt « Filmer ou choisir une vidéo ».",
+    recMax: "L'enregistrement s'arrête tout seul après 10 minutes.",
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+function h(tag, props) {
+  var el = document.createElement(tag);
+  if (props) Object.keys(props).forEach(function (k) {
+    var v = props[k];
+    if (v === null || v === undefined || v === false) return;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked' || k === 'disabled' || k === 'multiple') el[k] = !!v;
+    else if (k.slice(0, 2) === 'on' && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  });
+  for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+  return el;
+}
+function add(el, c) {
+  if (c === null || c === undefined || c === false) return;
+  if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
+  el.appendChild(c.nodeType ? c : document.createTextNode(String(c)));
+}
+function $(id) { return document.getElementById(id); }
+function setKids(el) { while (el.firstChild) el.removeChild(el.firstChild); for (var i = 1; i < arguments.length; i++) add(el, arguments[i]); }
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function rid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+function validEmail(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || '').trim()); }
+function mb(n) { var fr = S.lang === 'fr'; if (n < 1048576) return Math.max(1, Math.round(n / 1024)) + (fr ? ' Ko' : ' KB'); return (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + (fr ? ' Mo' : ' MB'); }
+function todayIso() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function itemLabel(key, lang) { var it = CFG.items.filter(function (i) { return i.key === key; })[0]; return it ? it[lang || S.lang] : key; }
+function api(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  if (!LIVE) return DEMO[fn].apply(null, args);
+  return new Promise(function (res, rej) {
+    var r = google.script.run.withSuccessHandler(res).withFailureHandler(function (e) {
+      rej(e instanceof Error ? e : new Error((e && e.message) || String(e)));
+    });
+    r[fn].apply(r, args);
+  });
+}
+var MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif',
+  mp4: 'video/mp4', m4v: 'video/x-m4v', mov: 'video/quicktime', webm: 'video/webm', '3gp': 'video/3gpp', avi: 'video/x-msvideo', mkv: 'video/x-matroska' };
+function extOf(name) { var m = String(name || '').toLowerCase().match(/\.([a-z0-9]{2,5})$/); return m ? m[1] : ''; }
+function mimeOf(file) { return (file.type || MIME[extOf(file.name)] || '').toLowerCase(); }
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+var S = {
+  lang: BOOT.lang === 'fr' ? 'fr' : 'en',
+  sid: BOOT.sid, invited: !!BOOT.invited,
+  fields: { name: '', email: '', address: '', date: todayIso() },
+  items: {}, uploads: [], agree: false, tried: false, submitting: false, restored: false,
+};
+CFG.items.forEach(function (it) { S.items[it.key] = { condition: '', comment: '' }; });
+var pad = null, sigStrokes = [];
+
+var STORE_PREFIX = 'mi_insp_';
+function store() { try { return window.localStorage; } catch (e) { return null; } }
+var saveTimer = null;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function () {
+    var ls = store(); if (!ls || BOOT.mode !== 'tenant') return;
+    try {
+      ls.setItem(STORE_PREFIX + S.sid, JSON.stringify({
+        lang: S.lang, fields: S.fields, items: S.items, agree: S.agree,
+        uploads: S.uploads.filter(function (u) { return u.status === 'done'; }).map(function (u) {
+          return { uid: u.uid, kind: u.kind, item: u.item, name: u.name, size: u.size, mime: u.mime, fileId: u.fileId, duration: u.duration };
+        }),
+      }));
+      if (!S.invited) ls.setItem(STORE_PREFIX + 'generic', S.sid);
+    } catch (e) { /* storage full or blocked */ }
+  }, 300);
+}
+function restore() {
+  var ls = store(); if (!ls) return;
+  try {
+    if (!S.invited) { var g = ls.getItem(STORE_PREFIX + 'generic'); if (g && /^[A-Za-z0-9]{20,64}$/.test(g)) S.sid = g; }
+    var raw = ls.getItem(STORE_PREFIX + S.sid); if (!raw) return;
+    var d = JSON.parse(raw);
+    if (d.fields) Object.keys(S.fields).forEach(function (k) { if (typeof d.fields[k] === 'string' && d.fields[k]) S.fields[k] = d.fields[k]; });
+    if (d.items) Object.keys(S.items).forEach(function (k) { if (d.items[k]) S.items[k] = { condition: d.items[k].condition || '', comment: d.items[k].comment || '' }; });
+    S.agree = false;
+    (d.uploads || []).forEach(function (u) { if (u.fileId) S.uploads.push(Object.assign({}, u, { status: 'done', progress: 1, file: null })); });
+    if (!BOOT.langFromUrl && d.lang) S.lang = d.lang === 'fr' ? 'fr' : 'en';
+    S.restored = true;
+  } catch (e) { /* ignore */ }
+}
+function forget() {
+  var ls = store(); if (!ls) return;
+  try { ls.removeItem(STORE_PREFIX + S.sid); if (!S.invited) ls.removeItem(STORE_PREFIX + 'generic'); } catch (e) { /* ignore */ }
+}
+
+// ---------------------------------------------------------------------------
+// Shared layout
+// ---------------------------------------------------------------------------
+function headerEl(showLang) {
+  var a = CFG.address[S.lang] || CFG.address.en;
+  return h('header', { class: 'top' },
+    h('div', { class: 'brand' },
+      h('img', { src: LOGO, alt: CFG.company }),
+      h('div', { class: 'co' }, a[0], h('br'), a[1], h('br'), CFG.phones, h('br'), CFG.email)),
+    h('div', { class: 'topright' },
+      showLang ? h('div', { class: 'lang', role: 'group', 'aria-label': 'Language / Langue' },
+        ['en', 'fr'].map(function (l) {
+          return h('button', { type: 'button', class: S.lang === l ? 'on' : '', 'aria-pressed': S.lang === l ? 'true' : 'false',
+            onclick: function () { if (S.lang !== l) { S.lang = l; save(); renderTenant(); } } }, l === 'en' ? 'English' : 'Français');
+        })) : null,
+      themeButton()));
+}
+
+// Dark mode: follows the phone's setting until the person picks one, then remembers it.
+function isDark() { return document.documentElement.getAttribute('data-theme') === 'dark'; }
+function paintThemeButtons() {
+  var T = I[S.lang] || I.en, dark = isDark();
+  Array.prototype.forEach.call(document.querySelectorAll('.themebtn'), function (b) {
+    b.textContent = dark ? '☀️' : '🌙';
+    b.setAttribute('aria-label', dark ? T.lightMode : T.darkMode); b.title = dark ? T.lightMode : T.darkMode;
+  });
+}
+function themeButton() {
+  var b = h('button', { type: 'button', class: 'themebtn', onclick: function () {
+    var t = isDark() ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('mi_theme', t); } catch (e) { /* storage blocked */ }
+    paintThemeButtons();
+  } });
+  setTimeout(paintThemeButtons, 0);
+  return b;
+}
+try {
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
+    var saved = null; try { saved = localStorage.getItem('mi_theme'); } catch (x) { /* ignore */ }
+    if (saved !== 'light' && saved !== 'dark') { document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light'); paintThemeButtons(); }
+  });
+} catch (e) { /* older browsers */ }
+function shell() {
+  var app = $('app');
+  setKids(app);
+  if (!LIVE) app.appendChild(h('div', { class: 'demo' }, I[S.lang].demo));
+  var w = h('div', { class: 'wrap' });
+  app.appendChild(w);
+  document.documentElement.lang = S.lang;
+  return w;
+}
+
+// ---------------------------------------------------------------------------
+// Tenant form
+// ---------------------------------------------------------------------------
+function renderTenant() {
+  var T = I[S.lang];
+  if (pad) sigStrokes = pad.getStrokes();
+  var w = shell();
+  w.appendChild(headerEl(true));
+  w.appendChild(h('h1', null, T.title));
+  w.appendChild(h('p', { class: 'lead' }, T.lead));
+  if (S.restored) { w.appendChild(h('div', { class: 'note info' }, T.restored)); S.restored = false; }
+
+  // step bar
+  w.appendChild(h('nav', { class: 'steps', id: 'steps' }, T.steps.map(function (s, i) {
+    return h('button', { type: 'button', id: 'step' + i, onclick: function () { $('sec' + (i + 1)).scrollIntoView({ behavior: 'smooth' }); } },
+      h('b', null, (i + 1) + '. ' + s), h('span', { id: 'stepv' + i }, ''));
+  })));
+
+  // 1. details
+  var fld = function (key, label, hint, type, extra) {
+    return h('label', { class: 'f', id: 'f-' + key },
+      h('span', null, label),
+      h('input', Object.assign({ type: type, value: S.fields[key], autocomplete: extra && extra.ac || 'off',
+        oninput: function (e) { S.fields[key] = e.target.value; save(); refresh(); } }, extra && extra.attrs)),
+      hint ? h('small', null, hint) : null);
+  };
+  w.appendChild(h('section', { class: 'card', id: 'sec1' },
+    h('h2', null, h('span', { class: 'num' }, '1'), T.s1),
+    fld('name', T.name, T.nameHint, 'text', { ac: 'name' }),
+    fld('email', T.email, T.emailHint, 'email', { ac: 'email', attrs: { inputmode: 'email' } }),
+    S.invited && BOOT.prefill && BOOT.prefill.address
+      ? h('label', { class: 'f' }, h('span', null, T.address), h('div', { class: 'locked' }, S.fields.address), h('small', null, T.addressLocked))
+      : fld('address', T.address, T.addressHint, 'text', { ac: 'street-address' }),
+    fld('date', T.date, '', 'date', { attrs: { max: todayIso() } })));
+
+  // 2. appliances
+  var sec2 = h('section', { class: 'card', id: 'sec2' },
+    h('h2', null, h('span', { class: 'num' }, '2'), T.s2),
+    h('p', { class: 'hint' }, T.s2hint));
+  var conds = CFG.allowNA ? ['good', 'maint', 'na'] : ['good', 'maint'];
+  CFG.items.forEach(function (it) {
+    var st = S.items[it.key];
+    var ta = h('textarea', { id: 'c-' + it.key, rows: '2', value: st.comment,
+      placeholder: st.condition === 'maint' ? T.commentReq : T.commentOpt, 'aria-label': it[S.lang] + ' – ' + T.commentOpt,
+      oninput: function (e) { st.comment = e.target.value; save(); refresh(); } });
+    var seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': it[S.lang] }, conds.map(function (c) {
+      return h('button', { type: 'button', role: 'radio', 'data-c': c, class: c + (st.condition === c ? ' on' : ''), 'aria-checked': st.condition === c ? 'true' : 'false',
+        onclick: function () {
+          st.condition = c; save();
+          Array.prototype.forEach.call(seg.children, function (b) { var on = b.getAttribute('data-c') === c; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+          ta.placeholder = c === 'maint' ? T.commentReq : T.commentOpt;
+          if (c === 'maint' && !st.comment) ta.focus();
+          refresh();
+        } }, CFG.conditions[c][S.lang]);
+    }));
+    sec2.appendChild(h('div', { class: 'item', id: 'item-' + it.key },
+      h('div', { class: 'item-head' }, h('span', { class: 'item-name' }, it[S.lang]), h('span', { class: 'tick', id: 'tick-' + it.key }, '')),
+      seg, ta,
+      h('div', { style: 'margin-top:8px' }, fileButton(T.addMedia, 'item', it.key, 'image/*,video/*', true, 'small')),
+      h('div', { class: 'uploads', id: 'up-item-' + it.key })));
+  });
+  w.appendChild(sec2);
+
+  // 3. walkthrough video + other media
+  w.appendChild(h('section', { class: 'card', id: 'sec3' },
+    h('h2', null, h('span', { class: 'num' }, '3'), T.s3, h('span', { class: 'pill' }, T.required)),
+    h('p', { class: 'hint' }, T.s3hint),
+    h('ul', { class: 'tips' }, T.tips.map(function (t) { return h('li', null, t); })),
+    h('div', { id: 'wt-btn' }),
+    h('div', { class: 'uploads', id: 'up-walkthrough' }),
+    h('div', { id: 'wt-note' }),
+    h('hr', { class: 'sep' }),
+    h('h2', { style: 'font-size:16px' }, T.other, h('span', { class: 'small', style: 'font-weight:400' }, '· ' + T.optional)),
+    h('p', { class: 'hint' }, T.otherHint),
+    fileButton(T.addOther, 'other', '', 'image/*,video/*', true, 'small'),
+    h('div', { class: 'uploads', id: 'up-other' })));
+
+  // 4. confirm + sign
+  var canvas = h('canvas', { id: 'sig', 'aria-label': T.signHere });
+  w.appendChild(h('section', { class: 'card', id: 'sec4' },
+    h('h2', null, h('span', { class: 'num' }, '4'), T.s4),
+    h('div', { class: 'lockwrap', id: 'lockwrap' },
+      h('div', { class: 'lockmsg note warn' }, '🔒 ' + T.locked, h('br'),
+        h('button', { type: 'button', class: 'linkbtn', style: 'padding-left:0;color:inherit', onclick: function () { $('sec3').scrollIntoView({ behavior: 'smooth' }); } }, T.goVideo + ' ↑')),
+      h('div', { class: 'lockbody' },
+        h('div', { class: 'stmt', id: 'stmt' }),
+        h('label', { class: 'check', id: 'agreeRow' },
+          h('input', { type: 'checkbox', id: 'agree', checked: S.agree, onchange: function (e) { S.agree = e.target.checked; refresh(); } }),
+          h('span', null, T.agree)),
+        h('p', { class: 'small', style: 'margin:6px 0 0' }, T.esign),
+        h('div', { class: 'sigbox', id: 'sigbox' }, canvas, h('div', { class: 'base' }), h('div', { class: 'x' }, '×'), h('div', { class: 'ph' }, T.signHere)),
+        h('div', { class: 'sigtools' }, h('button', { type: 'button', class: 'linkbtn', onclick: function () { pad.clear(); } }, T.clear)))),
+    h('div', { id: 'missing' }),
+    h('div', { style: 'margin-top:16px' }, h('button', { type: 'button', class: 'btn primary big', id: 'submit', onclick: submit }, T.submit)),
+    h('div', { id: 'submitErr' })));
+
+  w.appendChild(h('footer', null, CFG.company + ' · ' + CFG.phones + ' · ' + CFG.email));
+
+  pad = SigPad(canvas, function () { $('sigbox').classList.toggle('has', !pad.isEmpty()); refresh(); });
+  pad.setStrokes(sigStrokes);
+  $('sigbox').classList.toggle('has', !pad.isEmpty());
+  renderAllGroups();
+  refresh();
+}
+
+function fileButton(label, kind, item, accept, multiple, size) {
+  var input = h('input', { type: 'file', accept: accept, multiple: multiple, 'aria-label': label,
+    onchange: function (e) { var files = Array.prototype.slice.call(e.target.files || []); e.target.value = ''; addFiles(files, kind, item); } });
+  var cls = 'btn filebtn ' + (kind === 'walkthrough' && size !== 'small' ? 'primary big' : (size || ''));
+  return h('span', { class: cls }, (kind === 'walkthrough' ? '🎥 ' : '📷 ') + label, input);
+}
+
+// ---------------------------------------------------------------------------
+// Validation + live status
+// ---------------------------------------------------------------------------
+function wtInfo() {
+  var vids = S.uploads.filter(function (u) { return u.kind === 'walkthrough'; });
+  var done = vids.filter(function (u) { return u.status === 'done'; });
+  var known = done.every(function (u) { return typeof u.duration === 'number'; });
+  var total = done.reduce(function (s, u) { return s + (u.duration || 0); }, 0);
+  var short = done.length > 0 && known && CFG.minVideoSeconds > 0 && total < CFG.minVideoSeconds;
+  return { any: vids.length, done: done.length, total: Math.round(total), short: short, ok: done.length > 0 && !short };
+}
+function problems() {
+  var T = I[S.lang], out = [];
+  if (!S.fields.name.trim()) out.push({ msg: T.mName, el: 'f-name' });
+  if (!validEmail(S.fields.email)) out.push({ msg: T.mEmail, el: 'f-email' });
+  if (!S.fields.address.trim()) out.push({ msg: T.mAddress, el: 'f-address' });
+  var noCond = CFG.items.filter(function (it) { return !S.items[it.key].condition; });
+  if (noCond.length > 2) out.push({ msg: T.mCondMany(noCond.length), el: 'item-' + noCond[0].key });
+  else noCond.forEach(function (it) { out.push({ msg: T.mCond(it[S.lang]), el: 'item-' + it.key }); });
+  CFG.items.forEach(function (it) {
+    var st = S.items[it.key];
+    if (st.condition === 'maint' && !st.comment.trim()) out.push({ msg: T.mComment(it[S.lang]), el: 'item-' + it.key });
+  });
+  var wt = wtInfo();
+  if (!wt.done) out.push({ msg: T.mVideo, el: 'sec3' });
+  else if (wt.short) out.push({ msg: T.mShort, el: 'sec3' });
+  if (S.uploads.some(function (u) { return u.status === 'queued' || u.status === 'uploading'; })) out.push({ msg: T.mUploads, el: 'sec3', wait: true });
+  if (!S.agree) out.push({ msg: T.mAgree, el: 'agreeRow' });
+  if (!pad || pad.isEmpty()) out.push({ msg: T.mSig, el: 'sigbox' });
+  return out;
+}
+function itemOk(k) { var st = S.items[k]; return !!st.condition && (st.condition !== 'maint' || !!st.comment.trim()); }
+
+function refresh() {
+  if (BOOT.mode !== 'tenant' || !$('steps')) return;
+  var T = I[S.lang];
+  var nOk = CFG.items.filter(function (it) { return itemOk(it.key); }).length;
+  var detailsOk = !!S.fields.name.trim() && validEmail(S.fields.email) && !!S.fields.address.trim();
+  var wt = wtInfo();
+  var signOk = S.agree && pad && !pad.isEmpty();
+  var st = [[detailsOk, detailsOk ? '✓' : ''], [nOk === CFG.items.length, nOk + '/' + CFG.items.length],
+    [wt.ok, wt.ok ? '✓' : (S.uploads.some(function (u) { return u.kind === 'walkthrough' && u.status === 'uploading'; }) ? '…' : '')], [signOk, signOk ? '✓' : '']];
+  st.forEach(function (s, i) { $('step' + i).classList.toggle('done', !!s[0]); $('stepv' + i).textContent = s[1]; });
+  CFG.items.forEach(function (it) {
+    $('tick-' + it.key).textContent = itemOk(it.key) ? '✓' : '';
+    $('item-' + it.key).classList.toggle('invalid', S.tried && !itemOk(it.key));
+  });
+  ['name', 'email', 'address'].forEach(function (k) {
+    var el = $('f-' + k); if (!el) return;
+    var bad = k === 'email' ? !validEmail(S.fields.email) : !S.fields[k].trim();
+    el.classList.toggle('invalid', S.tried && bad);
+  });
+
+  // statement with live name / address
+  var stmt = $('stmt'); setKids(stmt);
+  var name = S.fields.name.trim() || '__________', addr = S.fields.address.trim() || '__________';
+  var parts = T.intro('\u0001', '\u0002').split(/(\u0001|\u0002)/);
+  stmt.appendChild(h('p', null, parts.map(function (p) { return p === '\u0001' ? h('u', null, name) : p === '\u0002' ? h('u', null, addr) : p; })));
+  var nMaint = CFG.items.filter(function (it) { return S.items[it.key].condition === 'maint'; }).length;
+  stmt.appendChild(h('p', { style: 'font-family:inherit;font-size:14px;color:' + (nMaint ? 'var(--warn-ink)' : 'var(--muted)') }, nMaint ? T.summaryMaint(nMaint) : T.summaryOk));
+  stmt.appendChild(h('p', null, T.confirm));
+
+  // walkthrough area
+  var btn = $('wt-btn'), want = wt.any ? 'more' : 'first';
+  if (btn.getAttribute('data-state') !== want) {
+    btn.setAttribute('data-state', want);
+    setKids(btn, fileButton(wt.any ? T.addClip : T.record, 'walkthrough', '', 'video/*', false, wt.any ? 'small' : ''),
+      canRecord() ? h('div', { class: 'recwrap' + (wt.any ? ' small' : '') },
+        h('button', { type: 'button', class: 'btn recopen' + (wt.any ? ' small' : ' big'), onclick: openRecorder }, '⏺ ' + T.recBtn),
+        h('div', { class: 'recfast' }, '⚡ ' + T.recFaster)) : null);
+  }
+  var note = $('wt-note'); setKids(note);
+  if (wt.short) note.appendChild(h('div', { class: 'note warn' }, T.tooShort(wt.total, CFG.minVideoSeconds)));
+  if (S.uploads.some(function (u) { return u.status === 'queued' || u.status === 'uploading'; })) note.appendChild(h('div', { class: 'note info' }, T.keepOpen));
+
+  $('lockwrap').classList.toggle('off', !wt.ok);
+  if (pad) pad.enable(wt.ok);
+
+  var probs = problems();
+  var waiting = probs.some(function (p) { return p.wait; });
+  var sb = $('submit');
+  sb.disabled = S.submitting;
+  setKids(sb, S.submitting ? h('span', { class: 'spin' }) : null, S.submitting ? T.submitting : (waiting ? T.waitUploads : T.submit));
+  var m = $('missing'); setKids(m);
+  if (S.tried && probs.length && !S.submitting) {
+    m.appendChild(h('ul', { class: 'missing' }, h('b', null, T.missingTitle), probs.slice(0, 8).map(function (p) { return h('li', null, p.msg); }),
+      probs.length > 8 ? h('li', null, '…') : null));
+  }
+  $('step3').classList.toggle('bad', S.tried && !signOk);
+}
+
+// ---------------------------------------------------------------------------
+// Uploads
+// ---------------------------------------------------------------------------
+function groupOf(u) { return u.kind === 'item' ? 'item-' + u.item : u.kind; }
+function renderAllGroups() {
+  ['walkthrough', 'other'].concat(CFG.items.map(function (i) { return 'item-' + i.key; })).forEach(renderGroup);
+}
+function renderGroup(g) {
+  var box = $('up-' + g); if (!box) return;
+  setKids(box);
+  S.uploads.filter(function (u) { return groupOf(u) === g; }).forEach(function (u) { box.appendChild(uploadRow(u)); });
+}
+function uploadRow(u) {
+  var T = I[S.lang];
+  var isVid = /^video\//.test(u.mime);
+  var thumb = h('div', { class: 'thumb' }, isVid ? '🎬' : '🖼️');
+  if (u.url && u.kind !== 'walkthrough') {
+    var media = isVid ? h('video', { src: u.url, muted: true, playsinline: true, preload: 'metadata' }) : h('img', { src: u.url, alt: '' });
+    media.onerror = function () { media.remove(); };
+    setKids(thumb, media);
+  }
+  var status = h('div', { class: 'status' });
+  var bar = h('div', { class: 'bar' }, h('i'));
+  var acts = h('div', { class: 'acts' });
+  var row = h('div', { class: 'up', id: 'u-' + u.uid }, thumb, h('div', { class: 'meta' }, h('div', { class: 'name' }, u.name), status, bar), acts);
+  u.el = { row: row, status: status, bar: bar, acts: acts };
+  var wrap = row;
+  if (u.kind === 'walkthrough' && u.url) {
+    wrap = h('div', null, row, h('video', { class: 'video-big', src: u.url, controls: true, playsinline: true, preload: 'metadata' }));
+  }
+  paint(u);
+  return wrap;
+}
+function paint(u) {
+  if (!u.el) return;
+  var T = I[S.lang];
+  var s = u.el.status, bar = u.el.bar, acts = u.el.acts;
+  s.className = 'status';
+  bar.style.display = u.status === 'uploading' || u.status === 'queued' ? '' : 'none';
+  bar.firstChild.style.width = Math.round((u.progress || 0) * 100) + '%';
+  var sizeTxt = mb(u.size);
+  if (u.status === 'queued') s.textContent = T.queued + ' · ' + sizeTxt;
+  else if (u.status === 'uploading') {
+    var pct = Math.round((u.progress || 0) * 100);
+    var left = '';
+    if (u.started && u.progress > 0.02) {
+      var el = (Date.now() - u.started) / 1000, rem = el / u.progress * (1 - u.progress);
+      if (rem > 45) left = ' · ' + T.minLeft(Math.ceil(rem / 60));
+    }
+    s.textContent = T.uploading + ' ' + pct + '% · ' + mb(u.size * (u.progress || 0)) + ' / ' + sizeTxt + left;
+  } else if (u.status === 'done') { s.textContent = '✓ ' + T.uploaded + ' · ' + sizeTxt + (u.duration ? ' · ' + fmtDur(u.duration) : ''); s.classList.add('ok'); }
+  else if (u.status === 'error') { s.textContent = (u.error || T.failed); s.classList.add('err'); }
+  setKids(acts, 
+    u.status === 'error' && u.file ? h('button', { type: 'button', class: 'btn small', onclick: function () { u.status = 'queued'; u.error = ''; paint(u); pump(); refresh(); } }, T.retry) : null,
+    h('button', { type: 'button', class: 'linkbtn', onclick: function () { removeUpload(u); } }, T.remove));
+}
+function fmtDur(s) { s = Math.round(s); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+
+function addFiles(files, kind, item) {
+  var T = I[S.lang];
+  files.forEach(function (file) {
+    var mime = mimeOf(file);
+    var u = { uid: rid(), kind: kind, item: item, file: file, size: file.size, mime: mime || 'application/octet-stream', status: 'queued', progress: 0 };
+    var group = S.uploads.filter(function (x) { return x.kind === kind && x.item === item; }).length + 1;
+    var ext = extOf(file.name) || (mime.split('/')[1] || 'bin').replace('quicktime', 'mov');
+    u.name = (kind === 'walkthrough' ? 'Walkthrough video ' + group : kind === 'item' ? itemLabel(item, 'en') + ' – ' + group : 'Other – ' + group) + '.' + ext;
+    var maxMb = kind === 'walkthrough' ? CFG.maxVideoMb : CFG.maxAttachmentMb;
+    if (!/^(image|video)\//.test(mime)) { u.status = 'error'; u.error = T.notMedia; u.file = null; }
+    else if (kind === 'walkthrough' && !/^video\//.test(mime)) { u.status = 'error'; u.error = T.notVideo; u.file = null; }
+    else if (!file.size || file.size > maxMb * 1048576) { u.status = 'error'; u.error = T.tooBig(maxMb); u.file = null; }
+    try { u.url = URL.createObjectURL(file); } catch (e) { u.url = ''; }
+    S.uploads.push(u);
+    if (kind === 'walkthrough' && typeof file.__duration === 'number') u.duration = file.__duration;
+    else if (kind === 'walkthrough' && /^video\//.test(mime) && u.url) probeDuration(u.url).then(function (d) { u.duration = d; paint(u); refresh(); save(); });
+  });
+  renderGroup(kind === 'item' ? 'item-' + item : kind);
+  pump();
+  refresh();
+}
+function probeDuration(url) {
+  return new Promise(function (res) {
+    var v = document.createElement('video'), done = false;
+    var fin = function (d) { if (!done) { done = true; res(d); v.removeAttribute('src'); } };
+    var t = setTimeout(function () { fin(null); }, 10000);
+    v.preload = 'metadata'; v.muted = true;
+    v.onloadedmetadata = function () { clearTimeout(t); fin(isFinite(v.duration) && v.duration > 0 ? v.duration : null); };
+    v.onerror = function () { clearTimeout(t); fin(null); };
+    v.src = url;
+  });
+}
+function removeUpload(u) {
+  u.cancelled = true;
+  if (u.xhr) { try { u.xhr.abort(); } catch (e) { /* ignore */ } }
+  if (u.status === 'done' && u.fileId) api('removeUpload', S.sid, u.fileId).catch(function () {});
+  S.uploads = S.uploads.filter(function (x) { return x !== u; });
+  renderGroup(groupOf(u)); save(); refresh();
+}
+
+var active = 0, wake = null;
+function pump() {
+  while (active < (FAST.ok === false ? 2 : 3)) { // a few files at once
+    var q = S.uploads.filter(function (u) { return u.status === 'queued'; })
+      .sort(function (a, b) { return (a.kind === 'walkthrough' ? 0 : 1) - (b.kind === 'walkthrough' ? 0 : 1); })[0];
+    if (!q) break;
+    active++;
+    keepAwake(true);
+    runUpload(q).then(function () { active--; if (!active) keepAwake(false); pump(); refresh(); });
+  }
+}
+function keepAwake(on) {
+  try {
+    if (on && !wake && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { wake = w; }).catch(function () {});
+    if (!on && wake) { wake.release(); wake = null; }
+  } catch (e) { /* not supported */ }
+}
+function readB64(blob) {
+  return new Promise(function (res, rej) {
+    var r = new FileReader();
+    r.onload = function () { var s = String(r.result); res(s.slice(s.indexOf(',') + 1)); };
+    r.onerror = function () { rej(r.error || new Error('Could not read the file')); };
+    r.readAsDataURL(blob);
+  });
+}
+// Fast lane: the phone sends the file straight to Google Drive (no extra text
+// conversion, no pause between pieces). If the fast lane doesn't work on this
+// phone or network, the upload continues through the script automatically.
+var FAST = { ok: null, trust308: false };
+function fastPossible() { return FAST.ok !== false && !!window.XMLHttpRequest && /^https?:\/\//.test(String(location.origin || '')); }
+
+function runUpload(u) {
+  u.status = 'uploading'; u.progress = 0; u.started = Date.now(); paint(u); refresh();
+  var st, offset = 0, fails = 0, next = null;
+  var meta = { sid: S.sid, kind: u.kind, item: u.item, name: u.name, mimeType: u.mime, size: u.size };
+  if (fastPossible()) meta.origin = location.origin;
+  return api('startUpload', meta)
+    .then(function (r) { st = r; return st.direct && fastPossible() ? fast() : loop(); })
+    .then(function (fileId) {
+      if (u.cancelled) return;
+      if (!fileId) throw new Error(I[S.lang].failed);
+      u.fileId = fileId; u.status = 'done'; u.progress = 1; paint(u); save();
+    })
+    .catch(function (err) {
+      if (u.cancelled) return;
+      u.status = 'error'; u.error = (err && err.message) || I[S.lang].failed; paint(u);
+    });
+
+  function setOffset(n) { offset = n; u.progress = offset / u.size; paint(u); }
+  // Continue from wherever Google says the file has reached.
+  function resync(res) {
+    if (res.done) return res.fileId;
+    if (!(res.next >= 0)) throw new Error(I[S.lang].failed);
+    setOffset(res.next); next = null;
+    return st.direct && fastPossible() ? fast() : loop();
+  }
+
+  // ---- fast lane ----
+  function fast() {
+    if (u.cancelled) return Promise.resolve(null);
+    if (offset >= u.size) return api('uploadStatus', st.uploadId).then(resync); // safety check
+    var start = offset, end = Math.min(offset + (st.directChunkBytes || 33554432), u.size);
+    return putDirect(st.direct, u, start, end).then(function (r) {
+      if (r.status === 200 || r.status === 201) {
+        FAST.ok = true;
+        return (r.json && r.json.id) || api('uploadStatus', st.uploadId).then(resync);
+      }
+      if (r.status === 308) {
+        FAST.ok = true; fails = 0;
+        if (r.range) { setOffset(Number(String(r.range).split('-').pop()) + 1); return fast(); }
+        if (FAST.trust308 && end < u.size) { setOffset(end); return fast(); }
+        return api('uploadStatus', st.uploadId).then(function (res) {
+          if (!res.done && res.next === end) FAST.trust308 = true; // this browser can't read Google's reply header; 308 means "piece received"
+          return resync(res);
+        });
+      }
+      return retry(new Error(I[S.lang].failed));
+    }, retry);
+  }
+  function retry(err) {
+    if (u.cancelled) return null;
+    if (FAST.ok !== true) { FAST.ok = false; return api('uploadStatus', st.uploadId).then(resync); } // fast lane blocked: switch lanes
+    fails++;
+    if (fails > 5) throw err;
+    return sleep(1500 * fails).then(function () { return api('uploadStatus', st.uploadId); })
+      .then(resync, function (e) { if (/expired/i.test((e && e.message) || '')) throw e; return fast(); });
+  }
+
+  // ---- through the script (16 MB pieces; the next piece is prepared while the current one uploads) ----
+  function pieceSize() { return st.chunkBytes || CFG.chunkBytes; }
+  function piece(start) {
+    if (next && next.start === start) { var p = next; next = null; return p; }
+    var end = Math.min(start + pieceSize(), u.size);
+    var pr = readB64(u.file.slice(start, end)); pr.catch(function () {});
+    return { start: start, end: end, b64: pr };
+  }
+  function loop() {
+    if (u.cancelled) return Promise.resolve(null);
+    var cur = piece(offset);
+    return cur.b64
+      .then(function (b64) {
+        if (cur.end < u.size) next = piece(cur.end);
+        return api('uploadChunk', st.uploadId, b64, cur.start);
+      })
+      .then(function (res) { fails = 0; return step(res); }, function (err) {
+        next = null; fails++;
+        if (fails > 4 || /expired|too large|Only photos|valid|signed/i.test(err.message || '')) throw err;
+        return sleep(1500 * fails).then(function () { return api('uploadStatus', st.uploadId); }).then(step, function () { return loop(); });
+      });
+  }
+  function step(res) {
+    if (res.done) return res.fileId;
+    if (!(res.next >= 0)) throw new Error(I[S.lang].failed);
+    if (next && next.start !== res.next) next = null;
+    setOffset(res.next);
+    return loop();
+  }
+}
+
+// One piece straight to Google Drive, with a live progress bar.
+function putDirect(url, u, start, end) {
+  return new Promise(function (res, rej) {
+    var x = new XMLHttpRequest(), dog = null;
+    function watch() { clearTimeout(dog); dog = setTimeout(function () { try { x.abort(); } catch (e) { /* ignore */ } }, 60000); } // stalled for 60 s: retry
+    function fail() { clearTimeout(dog); u.xhr = null; rej(new Error(I[S.lang].failed)); }
+    x.open('PUT', url, true);
+    x.setRequestHeader('Content-Range', 'bytes ' + start + '-' + (end - 1) + '/' + u.size);
+    x.upload.onprogress = function (e) {
+      watch();
+      if (u.cancelled) { try { x.abort(); } catch (er) { /* ignore */ } return; }
+      u.progress = (start + e.loaded) / u.size; paintSoon(u);
+    };
+    x.onload = function () {
+      clearTimeout(dog); u.xhr = null;
+      var j = null; try { j = JSON.parse(x.responseText); } catch (e) { /* not JSON */ }
+      var m = String(x.getAllResponseHeaders() || '').match(/^range:\s*(\S+)/im), rg = m ? m[1] : null; // null if Google hides it
+      res({ status: x.status, range: rg, json: j });
+    };
+    x.onerror = x.onabort = x.ontimeout = fail;
+    u.xhr = x; watch();
+    x.send(u.file.slice(start, end));
+  });
+}
+function paintSoon(u) { if (u.pt) return; u.pt = setTimeout(function () { u.pt = 0; if (u.status === 'uploading') paint(u); }, 250); }
+
+// ---------------------------------------------------------------------------
+// Submit
+// ---------------------------------------------------------------------------
+function submit() {
+  if (S.submitting) return;
+  S.tried = true;
+  var probs = problems();
+  refresh();
+  setKids($('submitErr'));
+  if (probs.length) {
+    var first = probs.filter(function (p) { return !p.wait; })[0] || probs[0];
+    var el = $(first.el); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  S.submitting = true; refresh();
+  var payload = {
+    sid: S.sid, lang: S.lang, name: S.fields.name.trim(), email: S.fields.email.trim(), address: S.fields.address.trim(),
+    inspectionDate: S.fields.date, items: S.items, agree: S.agree, signature: pad.toPng(),
+    files: S.uploads.filter(function (u) { return u.status === 'done'; }).map(function (u) { return { fileId: u.fileId, kind: u.kind, item: u.item }; }),
+    device: (navigator.userAgent || '').slice(0, 300) + ' | ' + (Intl.DateTimeFormat().resolvedOptions().timeZone || '') + ' | ' + screen.width + 'x' + screen.height,
+  };
+  makeTenantPdf(payload).then(function (bytes) {
+    if (bytes) payload.pdf = bytesToB64(bytes);
+    return api('submitInspection', payload);
+  }).then(function (r) {
+    forget();
+    if (r && !r.pdfBase64 && payload.pdf) r.pdfBase64 = payload.pdf;
+    renderDone(r);
+  }).catch(function (err) {
+    S.submitting = false; refresh();
+    setKids($('submitErr'), h('div', { class: 'note err' }, (err && err.message) || 'Error'));
+  });
+}
+
+function downloadLink(r, label) {
+  if (!r || !r.pdfBase64) return null;
+  var bin = atob(r.pdfBase64), arr = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  var url = URL.createObjectURL(new Blob([arr], { type: 'application/pdf' }));
+  return h('a', { class: 'btn primary', href: url, download: r.pdfName || 'inspection.pdf', target: '_blank', rel: 'noopener' }, '⬇ ' + label);
+}
+
+function renderDone(r) {
+  var T = I[S.lang];
+  var w = shell();
+  w.appendChild(headerEl(false));
+  w.appendChild(h('section', { class: 'card center', id: 'done' },
+    h('div', { class: 'big-ok' }, '✓'),
+    h('h1', null, T.doneTitle(S.fields.name.trim().split(/\s+/)[0])),
+    h('p', null, T.doneBody + CFG.company + '.'),
+    r && r.emailed ? h('p', { class: 'small' }, T.doneEmail(r.email)) : null,
+    h('p', { style: 'margin-top:18px' }, downloadLink(r, T.download))));
+  window.scrollTo(0, 0);
+}
+
+function renderSimple(title, lines) {
+  var w = shell();
+  w.appendChild(headerEl(false));
+  w.appendChild(h('section', { class: 'card center' }, h('h1', null, title), lines.map(function (l) { return h('p', null, l); }),
+    h('p', { class: 'small' }, I[S.lang].contact + ' ' + CFG.phones + ' · ' + CFG.email)));
+}
+
+// ---------------------------------------------------------------------------
+// Landlord countersign
+// ---------------------------------------------------------------------------
+function renderCountersign() {
+  S.lang = 'en';
+  var d = BOOT.summary;
+  var w = shell();
+  w.appendChild(headerEl(false));
+  w.appendChild(h('h1', null, 'Landlord countersignature'));
+  w.appendChild(h('p', { class: 'lead' }, 'Review what the tenant submitted, then sign below. The tenant receives the final PDF signed by both parties.'));
+  var counts = {};
+  d.files.forEach(function (f) { if (f.kind === 'item') counts[f.item] = (counts[f.item] || 0) + 1; });
+  w.appendChild(h('section', { class: 'card' },
+    h('h2', null, 'Tenant submission'),
+    h('dl', { class: 'kv' },
+      h('dt', null, 'Tenant'), h('dd', null, d.name),
+      h('dt', null, 'Email'), h('dd', null, d.email),
+      h('dt', null, 'Apartment'), h('dd', null, d.address),
+      h('dt', null, 'Inspection date'), h('dd', null, d.inspectionDate),
+      h('dt', null, 'Signed by tenant'), h('dd', null, d.tenantSignedAt),
+      h('dt', null, 'Form language'), h('dd', null, d.lang === 'fr' ? 'Français' : 'English')),
+    h('table', { class: 'sum' },
+      h('tr', null, h('th', null, 'Appliance / Utility'), h('th', null, 'Condition'), h('th', null, 'Comments')),
+      d.items.map(function (it) {
+        return h('tr', null, h('td', null, itemLabel(it.key, 'en')), h('td', { class: it.condition === 'maint' ? 'maint' : '' }, CFG.conditions[it.condition].en),
+          h('td', null, it.comment, counts[it.key] ? ' (' + counts[it.key] + ' file' + (counts[it.key] > 1 ? 's' : '') + ')' : ''));
+      })),
+    h('p', { style: 'margin:12px 0 0;display:flex;gap:8px;flex-wrap:wrap' },
+      d.files.filter(function (f) { return f.kind === 'walkthrough'; }).map(function (f) { return h('a', { class: 'btn small', href: f.url, target: '_blank', rel: 'noopener' }, '🎥 ' + f.name); }),
+      d.pdfUrl ? h('a', { class: 'btn small ghost', href: d.pdfUrl, target: '_blank', rel: 'noopener' }, 'Tenant-signed PDF') : null,
+      h('a', { class: 'btn small ghost', href: d.folderUrl, target: '_blank', rel: 'noopener' }, 'All files (' + d.files.length + ')'))));
+
+  if (d.landlord) {
+    w.appendChild(h('section', { class: 'card' }, h('div', { class: 'note ok' }, 'Already countersigned by ' + d.landlord.name + ' on ' + d.landlord.signedAt + '.')));
+    return;
+  }
+  var canvas = h('canvas', { id: 'sig' });
+  var nameIn = h('input', { type: 'text', id: 'llname', value: CFG.landlordName || '', autocomplete: 'name' });
+  var btn = h('button', { type: 'button', class: 'btn primary big', id: 'csubmit' }, 'Countersign');
+  var err = h('div');
+  w.appendChild(h('section', { class: 'card', id: 'sec4' },
+    h('h2', null, 'Landlord signature'),
+    h('label', { class: 'f' }, h('span', null, 'Your name'), nameIn),
+    h('div', { class: 'sigbox', id: 'sigbox' }, canvas, h('div', { class: 'base' }), h('div', { class: 'x' }, '×'), h('div', { class: 'ph' }, 'Sign here')),
+    h('div', { class: 'sigtools' }, h('button', { type: 'button', class: 'linkbtn', onclick: function () { pad.clear(); } }, 'Clear')),
+    h('div', { style: 'margin-top:14px' }, btn), err));
+  pad = SigPad(canvas, function () { $('sigbox').classList.toggle('has', !pad.isEmpty()); });
+  btn.onclick = function () {
+    setKids(err);
+    if (!nameIn.value.trim()) { err.appendChild(h('div', { class: 'note err' }, 'Enter your name.')); return; }
+    if (pad.isEmpty()) { err.appendChild(h('div', { class: 'note err' }, 'Sign in the box.')); return; }
+    btn.disabled = true; setKids(btn, h('span', { class: 'spin' }), 'Saving…');
+    var llName = nameIn.value.trim(), llSig = pad.toPng(), llPdf = null;
+    makeLandlordPdf(d, llName, llSig).then(function (b64) {
+      llPdf = b64;
+      return api('countersign', { sid: BOOT.sid, key: BOOT.key, name: llName, signature: llSig, pdf: b64 });
+    }).then(function (r) {
+      if (r && !r.pdfBase64 && llPdf) r.pdfBase64 = llPdf;
+      var w2 = shell();
+      w2.appendChild(headerEl(false));
+      w2.appendChild(h('section', { class: 'card center' }, h('div', { class: 'big-ok' }, '✓'), h('h1', null, 'Countersigned'),
+        h('p', null, 'The final PDF is saved in the tenant’s folder and the sheet is updated.'),
+        r.emailed ? h('p', { class: 'small' }, 'A copy was emailed to ' + d.email + '.') : null,
+        h('p', null, downloadLink(r, 'Download final PDF'))));
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = 'Countersign';
+      err.appendChild(h('div', { class: 'note err' }, (e && e.message) || 'Error'));
+    });
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Record the walkthrough inside the form at 720p: much smaller files, faster uploads.
+// If the camera can't be opened, tenants simply use the normal video button.
+// ---------------------------------------------------------------------------
+var REC_MAX_SECONDS = 600;
+function canRecord() { return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext !== false); }
+function recMime() {
+  var list = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  for (var i = 0; i < list.length; i++) { try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) { /* ignore */ } }
+  return '';
+}
+function openRecorder() {
+  var T = I[S.lang], facing = 'environment', stream = null, rec = null, parts = [], t0 = 0, tick = null, stopTimer = null, blob = null, secs = 0, url = '';
+  var video = h('video', { playsinline: true, autoplay: true, muted: true });
+  video.muted = true; video.setAttribute('playsinline', ''); video.setAttribute('webkit-playsinline', '');
+  var time = h('span', null, '0:00'), msg = h('div', { class: 'rmsg' }, T.recStarting);
+  var big = h('button', { type: 'button', class: 'rbig', 'aria-label': T.recStart, disabled: true });
+  var flip = h('button', { type: 'button', class: 'rside', 'aria-label': T.recFlip, title: T.recFlip }, '🔄');
+  var spacer = h('button', { type: 'button', class: 'rside', disabled: true, 'aria-hidden': 'true' });
+  var use = h('button', { type: 'button', class: 'btn primary' }, T.recUse);
+  var again = h('button', { type: 'button', class: 'btn' }, T.recAgain);
+  var bottom = h('div', { class: 'rbottom' }, spacer, big, flip);
+  var ov = h('div', { class: 'rec', role: 'dialog', 'aria-modal': 'true', 'aria-label': T.recBtn },
+    video,
+    h('div', { class: 'rtop' }, h('div', { class: 'rtime' }, h('i', { class: 'rdot' }), time),
+      h('button', { type: 'button', class: 'rx', 'aria-label': T.recClose, title: T.recClose, onclick: close }, '✕')),
+    msg, bottom);
+  document.body.appendChild(ov);
+  document.body.style.overflow = 'hidden';
+  start();
+
+  function stopStream() { if (stream) { stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* ignore */ } }); stream = null; } }
+  function clearTimers() { clearInterval(tick); clearTimeout(stopTimer); tick = stopTimer = null; }
+  function close() {
+    clearTimers();
+    if (rec && rec.state !== 'inactive') { rec.onstop = null; try { rec.stop(); } catch (e) { /* ignore */ } }
+    stopStream();
+    if (url) { try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ } }
+    ov.remove(); document.body.style.overflow = '';
+    if (!active) keepAwake(false);
+  }
+  function fail() {
+    stopStream();
+    msg.textContent = T.recDenied;
+    setKids(bottom, h('button', { type: 'button', class: 'btn', onclick: close }, T.recClose));
+  }
+  function start() {
+    blob = null; parts = []; secs = 0; time.textContent = '0:00'; ov.classList.remove('on');
+    setKids(bottom, spacer, big, flip);
+    video.controls = false; video.muted = true; video.removeAttribute('src');
+    big.disabled = true; msg.textContent = T.recStarting;
+    var want = { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } };
+    navigator.mediaDevices.getUserMedia({ video: want, audio: true })
+      .catch(function (e) {
+        if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) throw e;
+        return navigator.mediaDevices.getUserMedia({ video: want, audio: false }); // no microphone: video only
+      })
+      .then(function (s) {
+        if (!ov.isConnected) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+        stream = s; video.srcObject = s;
+        try { var pl = video.play(); if (pl && pl.catch) pl.catch(function () {}); } catch (e) { /* ignore */ }
+        big.disabled = false; flip.disabled = false;
+        msg.textContent = T.recHint + ' ' + T.recMax;
+      })
+      .catch(fail);
+  }
+  function record() {
+    var mime = recMime(), opts = { videoBitsPerSecond: 2500000, audioBitsPerSecond: 64000 };
+    if (mime) opts.mimeType = mime;
+    try { rec = new MediaRecorder(stream, opts); } catch (e) { try { rec = new MediaRecorder(stream); } catch (e2) { fail(); return; } }
+    parts = [];
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+    rec.onstop = finish;
+    rec.start(1000);
+    t0 = Date.now(); ov.classList.add('on'); flip.disabled = true; msg.textContent = '';
+    big.setAttribute('aria-label', T.recStop);
+    keepAwake(true);
+    tick = setInterval(function () { secs = (Date.now() - t0) / 1000; time.textContent = fmtDur(secs); }, 250);
+    stopTimer = setTimeout(function () { if (rec && rec.state === 'recording') rec.stop(); }, REC_MAX_SECONDS * 1000);
+  }
+  function finish() {
+    clearTimers();
+    secs = (Date.now() - t0) / 1000;
+    var type = ((rec && rec.mimeType) || (parts[0] && parts[0].type) || 'video/webm').split(';')[0];
+    blob = new Blob(parts, { type: type });
+    stopStream();
+    ov.classList.remove('on'); big.setAttribute('aria-label', T.recStart);
+    url = URL.createObjectURL(blob);
+    video.srcObject = null; video.src = url; video.muted = false; video.controls = true;
+    msg.textContent = fmtDur(secs) + ' · ' + mb(blob.size);
+    setKids(bottom, h('div', { class: 'rreview' }, again, use));
+  }
+  big.onclick = function () {
+    if (rec && rec.state === 'recording') { rec.stop(); return; }
+    if (stream) record();
+  };
+  flip.onclick = function () { facing = facing === 'environment' ? 'user' : 'environment'; stopStream(); start(); };
+  again.onclick = function () { if (url) { URL.revokeObjectURL(url); url = ''; } start(); };
+  use.onclick = function () {
+    if (!blob || !blob.size) return;
+    var ext = /mp4/.test(blob.type) ? 'mp4' : 'webm', file;
+    try { file = new File([blob], 'Walkthrough recording.' + ext, { type: blob.type }); } catch (e) { file = blob; file.name = 'Walkthrough recording.' + ext; }
+    file.__duration = Math.round(secs);
+    close();
+    addFiles([file], 'walkthrough', '');
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Fill in the company's own PDF form (English or French) with pdf-lib.
+// If anything goes wrong, nothing breaks: the server makes a PDF instead.
+// ---------------------------------------------------------------------------
+var PDFLIB_URLS = ['https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js', 'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js'];
+var pdfLibLoading = null, TPL = {};
+function loadPdfLib() {
+  if (window.PDFLib && window.PDFLib.PDFDocument) return Promise.resolve(true);
+  if (pdfLibLoading) return pdfLibLoading;
+  pdfLibLoading = new Promise(function (res) {
+    var i = 0;
+    (function next() {
+      if (i >= PDFLIB_URLS.length) { pdfLibLoading = null; res(false); return; }
+      var sc = document.createElement('script'), done = false;
+      var fin = function (ok) { if (done) return; done = true; clearTimeout(t); if (ok && window.PDFLib && window.PDFLib.PDFDocument) res(true); else next(); };
+      var t = setTimeout(function () { fin(false); }, 20000);
+      sc.onload = function () { fin(true); }; sc.onerror = function () { fin(false); };
+      sc.async = true; sc.src = PDFLIB_URLS[i++];
+      document.head.appendChild(sc);
+    })();
+  });
+  return pdfLibLoading;
+}
+function b64ToBytes(b64) { var bin = atob(b64), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+function bytesToB64(bytes) { var s = '', CH = 0x8000; for (var i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH)); return btoa(s); }
+function templateBytes(lang) {
+  if (TPL[lang]) return Promise.resolve(TPL[lang]);
+  return api('getTemplate', lang).then(function (b64) { if (!b64) throw new Error('No template'); TPL[lang] = b64ToBytes(b64); return TPL[lang]; });
+}
+function nowStamp() {
+  try {
+    var p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: CFG.timezone || undefined, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+      .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    return p.year + '-' + p.month + '-' + p.day + ' ' + (p.hour === '24' ? '00' : p.hour) + ':' + p.minute + (CFG.timezone ? ' (' + CFG.timezone + ')' : '');
+  } catch (e) { return new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC'; }
+}
+var MONTHS = { en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  fr: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] };
+function prettyDate(iso, lang) {
+  var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return String(iso || '');
+  var d = Number(m[3]), mo = MONTHS[lang][Number(m[2]) - 1];
+  return lang === 'fr' ? (d === 1 ? '1er' : d) + ' ' + mo + ' ' + m[1] : mo + ' ' + d + ', ' + m[1];
+}
+var PDF_TXT = {
+  en: { signed: 'Signed electronically · ', counter: 'Countersigned electronically by ', record: 'Electronic record · Ref. ', email: 'Tenant email: ',
+    submitted: 'Submitted online: ', video: 'Walkthrough video: ', others: 'Other photos/videos: ',
+    attach: function (n) { return n === 1 ? '(1 photo/video attached)' : '(' + n + ' photos/videos attached)'; } },
+  fr: { signed: 'Signé électroniquement · ', counter: 'Contresigné électroniquement par ', record: 'Registre électronique · Réf. ', email: 'Courriel du locataire : ',
+    submitted: 'Soumis en ligne : ', video: 'Vidéo de visite : ', others: 'Autres photos/vidéos : ',
+    attach: function (n) { return n === 1 ? '(1 photo/vidéo jointe)' : '(' + n + ' photos/vidéos jointes)'; } },
+};
+// Standard PDF fonts only know Western characters: keep accents, drop emoji, give up on other scripts.
+function pdfSafe(font, text, strict) {
+  var set = font.__set || (font.__set = new Set(font.getCharacterSet()));
+  var out = '', bad = 0;
+  String(text || '').normalize('NFC').replace(/\r\n?/g, '\n').replace(/\t/g, ' ').split('').forEach(function (ch) {
+    if (ch === '\n' || set.has(ch.codePointAt(0))) { out += ch; return; }
+    var plain = ch.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    if (plain && plain.split('').every(function (c) { return set.has(c.codePointAt(0)); })) { out += plain; return; }
+    if (/[\uD800-\uDFFF☀-➿️‍]/.test(ch)) return; // emoji pieces: skip quietly
+    bad++;
+  });
+  if (bad && (strict || bad > 2)) throw new Error('Characters the PDF font cannot show');
+  return out;
+}
+function fitSize(font, text, maxW, size, min) { while (size > min && font.widthOfTextAtSize(text, size) > maxW) size -= 0.25; return size; }
+function wrapLines(font, text, size, maxW) {
+  var lines = [];
+  text.split('\n').forEach(function (para) {
+    var line = '';
+    para.split(/\s+/).filter(Boolean).forEach(function (word) {
+      while (font.widthOfTextAtSize(word, size) > maxW && word.length > 1) {
+        var cut = word.length - 1; while (cut > 1 && font.widthOfTextAtSize(word.slice(0, cut), size) > maxW) cut--;
+        if (line) { lines.push(line); line = ''; }
+        lines.push(word.slice(0, cut)); word = word.slice(cut);
+      }
+      var test = line ? line + ' ' + word : word;
+      if (font.widthOfTextAtSize(test, size) <= maxW) line = test; else { if (line) lines.push(line); line = word; }
+    });
+    if (line) lines.push(line);
+  });
+  return lines;
+}
+function pdfKit(doc) {
+  var P = window.PDFLib;
+  return Promise.all([doc.embedFont(P.StandardFonts.TimesRoman), doc.embedFont(P.StandardFonts.TimesRomanBold)]).then(function (f) {
+    var pages = doc.getPages(), H = pages[0].getHeight();
+    var kit = { P: P, font: f[0], bold: f[1], pages: pages, ink: P.rgb(0.05, 0.13, 0.42), grey: P.rgb(0.38, 0.38, 0.38) };
+    kit.put = function (pg, text, x, baseTop, size, font, color) { if (text) pages[pg].drawText(text, { x: x, y: H - baseTop, size: size, font: font || kit.font, color: color || kit.ink }); };
+    kit.box = function (pg, text, x, top, w, h, max, min) {
+      var size = max, lines, lh;
+      for (; size >= min; size -= 0.5) { lines = wrapLines(kit.font, text, size, w); lh = size * 1.12; if (lines.length * lh <= h) break; }
+      if (size < min) { size = min; lh = size * 1.12; var fit = Math.max(1, Math.floor(h / lh)); if (lines.length > fit) { lines = lines.slice(0, fit); lines[fit - 1] = lines[fit - 1].replace(/.{0,2}$/, '') + '…'; } }
+      var y = top + (h - lines.length * lh) / 2 + size * 0.85;
+      lines.forEach(function (ln, i) { kit.put(pg, ln, x, y + i * lh, size); });
+    };
+    kit.sig = function (img, b) {
+      var dims = img.scale(1), h = b.maxH, w = dims.width * h / dims.height, maxW = b.x1 - b.x0 - 2;
+      if (w > maxW) { w = maxW; h = dims.height * w / dims.width; }
+      pages[b.page].drawImage(img, { x: b.x0 + 2, y: H - (b.bottom - 1.5), width: w, height: h });
+    };
+    return kit;
+  });
+}
+function fillTenantPdf(o) {
+  var L = CFG.layout[o.lang], T = PDF_TXT[o.lang], doc, k;
+  return templateBytes(o.lang).then(function (bytes) { return window.PDFLib.PDFDocument.load(bytes); }).then(function (d) {
+    doc = d; return pdfKit(doc);
+  }).then(function (kit) {
+    k = kit;
+    ['name', 'address'].forEach(function (f) {
+      var b = L[f], t = pdfSafe(k.font, o[f], true).replace(/\n/g, ' '), w = b.x1 - b.x0 - 8, size = fitSize(k.font, t, w, 12, 6);
+      while (t.length > 1 && k.font.widthOfTextAtSize(t, size) > w) t = t.slice(0, -2) + '…';
+      k.put(b.page, t, b.x0 + 4, b.bottom - 3.2, size);
+    });
+    o.items.forEach(function (it, i) {
+      var r = L.rows[i]; if (!r) return;
+      var top = r[0], h = r[1] - r[0], label = pdfSafe(k.font, CFG.conditions[it.condition][o.lang], true), f = it.condition === 'maint' ? k.bold : k.font;
+      var size = fitSize(f, label, L.cond[1] - L.cond[0] - 10, 11, 7);
+      k.put(0, label, L.cond[0] + 5, top + h / 2 + size * 0.35, size, f);
+      var text = pdfSafe(k.font, it.comment), n = o.counts[it.key] || 0;
+      if (n) text = (text ? text + ' ' : '') + pdfSafe(k.font, T.attach(n));
+      if (text) k.box(0, text, L.comm[0] + 4, top + 1.5, L.comm[1] - L.comm[0] - 8, h - 3, 10, 5.5);
+    });
+    return doc.embedPng(o.sigPng);
+  }).then(function (img) {
+    var s = L.tenantSig, stamp = o.stamp, g = k.grey;
+    k.sig(img, s);
+    var label = pdfSafe(k.font, T.signed + stamp);
+    k.put(s.page, label, s.x1 + 6, s.bottom - 3, fitSize(k.font, label, 560 - s.x1, 7, 5), k.font, g);
+    k.put(L.date.page, pdfSafe(k.font, prettyDate(o.date, o.lang)), L.date.x, L.date.bottom - 3, L.date.size);
+    var lines = [T.record + o.ref + ' · ' + T.email + o.email, T.submitted + stamp + ' · ' + T.video + o.videos, T.others + o.others];
+    lines.forEach(function (ln, i) { ln = pdfSafe(k.font, ln); k.put(L.tenantSig.page, ln, 72, L.footerTop + i * 9, fitSize(k.font, ln, 468, 7, 4.5), k.font, g); });
+    return doc.save();
+  });
+}
+function makeTenantPdf(p) {
+  if (!LIVE || !CFG.layout || !CFG.layout[p.lang]) return Promise.resolve(null);
+  var counts = {}, vids = [], others = 0;
+  S.uploads.forEach(function (u) {
+    if (u.status !== 'done') return;
+    if (u.kind === 'item') counts[u.item] = (counts[u.item] || 0) + 1;
+    if (u.kind === 'walkthrough') vids.push(u.name + ' (' + (u.size / 1048576).toFixed(1) + ' MB)'); else others++;
+  });
+  var items = CFG.items.map(function (it) { return { key: it.key, condition: p.items[it.key].condition, comment: (p.items[it.key].comment || '').trim() }; });
+  return loadPdfLib().then(function (ok) {
+    if (!ok) return null;
+    return fillTenantPdf({ lang: p.lang, name: p.name, address: p.address, date: p.inspectionDate, items: items, counts: counts,
+      sigPng: p.signature, ref: p.sid, email: p.email, videos: vids.join(', '), others: others, stamp: nowStamp() });
+  }).catch(function (e) { try { console.warn('Using the server PDF instead:', e && e.message); } catch (x) { /* ignore */ } return null; });
+}
+function makeLandlordPdf(d, name, sigPng) {
+  if (!LIVE || d.pdfKind !== 'template' || !CFG.layout || !CFG.layout[d.lang]) return Promise.resolve(null);
+  var L = CFG.layout[d.lang], T = PDF_TXT[d.lang], doc, k;
+  return loadPdfLib().then(function (ok) {
+    if (!ok) return null;
+    return api('getSignedPdf', BOOT.sid, BOOT.key).then(function (b64) { return window.PDFLib.PDFDocument.load(b64ToBytes(b64)); })
+      .then(function (x) { doc = x; return pdfKit(doc); })
+      .then(function (kit) { k = kit; return doc.embedPng(sigPng); })
+      .then(function (img) {
+        var s = L.landlordSig, label;
+        k.sig(img, s);
+        try { label = pdfSafe(k.font, T.counter + name + ' · ' + nowStamp(), true); } catch (e) { label = pdfSafe(k.font, nowStamp()); }
+        k.put(s.page, label, s.x1 + 6, s.bottom - 3, fitSize(k.font, label, 560 - s.x1, 7, 4.5), k.font, k.grey);
+        return doc.save();
+      }).then(bytesToB64);
+  }).catch(function (e) { try { console.warn('Using the server PDF instead:', e && e.message); } catch (x) { /* ignore */ } return null; });
+}
+
+// ---------------------------------------------------------------------------
+// Signature pad (stores strokes so it survives resizing and language switch)
+// ---------------------------------------------------------------------------
+function SigPad(canvas, onChange) {
+  var ctx = canvas.getContext('2d'), strokes = [], cur = null, enabled = true;
+  function rect() { return canvas.getBoundingClientRect(); }
+  function size() {
+    var r = rect(), dpr = window.devicePixelRatio || 1;
+    if (!r.width) return;
+    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw();
+  }
+  function pt(e) { var r = rect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
+  function paintTo(c, w, hgt, lw) {
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#0b1f4d'; c.lineWidth = lw;
+    strokes.forEach(function (s) {
+      c.beginPath();
+      s.forEach(function (p, i) { if (i) c.lineTo(p[0] * w, p[1] * hgt); else c.moveTo(p[0] * w, p[1] * hgt); });
+      if (s.length === 1) c.lineTo(s[0][0] * w + 0.5, s[0][1] * hgt + 0.5);
+      c.stroke();
+    });
+  }
+  function draw() { var r = rect(); ctx.clearRect(0, 0, r.width, r.height); paintTo(ctx, r.width, r.height, 2.6); }
+  canvas.addEventListener('pointerdown', function (e) {
+    if (!enabled) return; e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
+    cur = [pt(e)]; strokes.push(cur); draw();
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!cur) return; e.preventDefault();
+    var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    (evs.length ? evs : [e]).forEach(function (ev) { cur.push(pt(ev)); });
+    draw();
+  });
+  function end() { if (cur) { cur = null; onChange(); } }
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+  canvas.addEventListener('pointerleave', end);
+  window.addEventListener('resize', size);
+  requestAnimationFrame(size);
+  return {
+    clear: function () { strokes = []; draw(); onChange(); },
+    isEmpty: function () {
+      var r = rect(), ar = r.width && r.height ? r.height / r.width : 0.3, len = 0;
+      strokes.forEach(function (s) { for (var i = 1; i < s.length; i++) len += Math.hypot(s[i][0] - s[i - 1][0], (s[i][1] - s[i - 1][1]) * ar); });
+      return len < 0.06;
+    },
+    toPng: function () {
+      // Export only the inked area, so the signature fills the signature line on the PDF.
+      var r = rect(), W0 = r.width || 600, H0 = r.height || 190, lw = 2.6;
+      var x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+      strokes.forEach(function (st) { st.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); });
+      if (x1 < x0) { x0 = 0; y0 = 0; x1 = 1; y1 = 1; }
+      var bx = x0 * W0 - lw * 2, by = y0 * H0 - lw * 2, bw = (x1 - x0) * W0 + lw * 4, bh = (y1 - y0) * H0 + lw * 4;
+      var k = Math.min(6, 900 / Math.max(bw, 1));
+      var c = document.createElement('canvas'); c.width = Math.max(2, Math.round(bw * k)); c.height = Math.max(2, Math.round(bh * k));
+      var cx = c.getContext('2d'); cx.setTransform(k, 0, 0, k, -bx * k, -by * k);
+      paintTo(cx, W0, H0, lw);
+      return c.toDataURL('image/png');
+    },
+    enable: function (v) { enabled = !!v; },
+    getStrokes: function () { return strokes.slice(); },
+    setStrokes: function (s) { strokes = (s || []).slice(); draw(); },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Preview mode (when the file is opened outside Google Apps Script)
+// ---------------------------------------------------------------------------
+function demoBoot() {
+  return {
+    mode: 'tenant', lang: (location.search.match(/lang=(en|fr)/) || [])[1] || 'en', sid: 'demo' + Date.now() + 'abcdefghijklmnop', invited: false, prefill: {},
+    config: {
+      company: 'B. Chanda Realty Inc', phones: '(438) 255 2075, (514) 379 1739', email: 'b.chandarealtyinc@hotmail.com',
+      address: { en: ['Suite-214, 1111 St-Urban', 'Montreal, QC, H2Z 1Y6'], fr: ['Suite-2103, 350 Boul. De Maisonneuve', 'Montreal, QC, H3A 0B4'] },
+      items: [{ key: 'stove', en: 'Stove', fr: 'Cuisinière' }, { key: 'fridge', en: 'Fridge', fr: 'Réfrigérateur' }, { key: 'dishwasher', en: 'Dishwasher', fr: 'Lave-vaisselle' },
+        { key: 'washer', en: 'Laundry Machine', fr: 'Machine à laver' }, { key: 'dryer', en: 'Dryer Machine', fr: 'Sèche-linge' },
+        { key: 'hvac', en: 'HVAC Unit', fr: 'Système CVC (Chauffage/Ventilation)' }, { key: 'water_tank', en: 'Hot Water Rental Tank', fr: "Réservoir d'eau chaude en location" },
+        { key: 'dehumidifier', en: 'Dehumidifier', fr: 'Déshumidificateur' }, { key: 'blinds', en: 'Blinds', fr: 'Stores' }],
+      conditions: { good: { en: 'Good', fr: 'Bon' }, maint: { en: 'Needs Maintenance', fr: 'Nécessite un entretien' }, na: { en: 'Not in unit (N/A)', fr: 'Absent (S.O.)' } },
+      allowNA: true, minVideoSeconds: 20, maxVideoMb: 1024, maxAttachmentMb: 300, chunkBytes: 2 * 1048576, landlordName: '',
+    },
+  };
+}
+var demoSizes = {};
+var DEMO = {
+  startUpload: function (m) { var id = rid(); demoSizes[id] = m.size; return sleep(250).then(function () { return { uploadId: id, chunkBytes: 2 * 1048576 }; }); },
+  uploadChunk: function (id, b64, start) {
+    var len = b64.length * 3 / 4 - (/==$/.test(b64) ? 2 : /=$/.test(b64) ? 1 : 0), next = start + len;
+    return sleep(150).then(function () { return next >= demoSizes[id] ? { done: true, fileId: 'demo' + rid() } : { done: false, next: next }; });
+  },
+  uploadStatus: function () { return Promise.resolve({ done: false, next: 0 }); },
+  removeUpload: function () { return Promise.resolve({ ok: true }); },
+  submitInspection: function (p) { return sleep(900).then(function () { return { ok: true, emailed: true, email: p.email }; }); },
+  countersign: function () { return sleep(600).then(function () { return { ok: true }; }); },
+  getTemplate: function () { return Promise.resolve(''); },
+  getSignedPdf: function () { return Promise.resolve(''); },
+};
+
+// ---------------------------------------------------------------------------
+// Start
+// ---------------------------------------------------------------------------
+if (BOOT.langFromUrl === undefined) BOOT.langFromUrl = /[?&]lang=(en|fr)/.test(location.search);
+if (BOOT.mode === 'tenant') {
+  restore();
+  var pf = BOOT.prefill || {};
+  ['name', 'email', 'address'].forEach(function (k) { if (pf[k] && (!S.fields[k] || (k === 'address' && S.invited))) S.fields[k] = String(pf[k]); });
+  renderTenant();
+  if (LIVE) setTimeout(loadPdfLib, 2500);
+  window.addEventListener('beforeunload', function (e) {
+    if (S.submitting || S.uploads.some(function (u) { return u.status === 'uploading' || u.status === 'queued'; })) { e.preventDefault(); e.returnValue = ''; }
+  });
+} else if (BOOT.mode === 'countersign') {
+  renderCountersign();
+  if (LIVE) setTimeout(loadPdfLib, 500);
+} else if (BOOT.mode === 'already') {
+  renderSimple(I[S.lang].already, [BOOT.signedAt ? I[S.lang].alreadyOn(BOOT.signedAt) : '']);
+} else {
+  renderSimple(I[S.lang].errorTitle, [BOOT.message || '']);
+}
+})();
+</script>
+</body>
+</html>

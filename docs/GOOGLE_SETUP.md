@@ -1,0 +1,51 @@
+# Google Cloud setup (one time)
+
+Do every step signed in as **vatsalharkhani3@gmail.com**. Never add a billing account or start a paid trial. Keep the Client secret private: it goes into Render only, never into chat, email or GitHub.
+
+## 1. Create the project
+1. Open https://console.cloud.google.com and accept the terms if asked.
+2. Top bar › project picker › **New project**. Name: `Property Inspection`. Click **Create**, then select it in the project picker.
+
+## 2. Turn on the 3 APIs
+APIs & Services › **Library**. Search each name, open it, click **Enable**:
+- Google Drive API
+- Google Sheets API
+- Gmail API
+
+## 3. Google Auth Platform (consent screen)
+Search for **Google Auth Platform** in the top search bar › **Get started**.
+- App name: `B. Chanda Realty Inspections`
+- User support email: vatsalharkhani3@gmail.com
+- Audience: **External**
+- Contact email: vatsalharkhani3@gmail.com › agree › **Create**
+
+## 4. Scopes (what the app may do)
+Google Auth Platform › **Data Access** › **Add or remove scopes**. Tick or paste:
+- `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` (sign-in)
+- `https://www.googleapis.com/auth/drive.file` (only files this app creates)
+- `https://www.googleapis.com/auth/gmail.send` (send only, cannot read email)
+
+Click **Update**, then **Save**.
+
+## 5. Who can sign in
+Google Auth Platform › **Audience**:
+1. **Test users › Add users**: vatsalharkhani3@gmail.com and b.chandarealtyinc@hotmail.com. Save.
+2. Click **Publish app** › Confirm, so the status shows **In production**.
+   - Why: in Testing, Google's sign-in permission expires every 7 days and the system would stop until someone reconnects.
+   - Google will show an "unverified app" warning when you connect. That's expected for a private app used by 2 people: click Advanced › Go to the app.
+   - If **Publish app** is greyed out, tell the developer; do not request verification yet.
+
+## 6. Create the login keys (OAuth client)
+Google Auth Platform › **Clients** › **Create client**.
+- Application type: **Web application**
+- Name: `Inspection server`
+- Authorized redirect URIs: leave empty for now. The developer will give you the exact address after the Render server exists.
+
+Click **Create**, then **Download JSON** and keep the file somewhere private. It holds the **Client ID** and **Client secret**, which you will paste into Render later.
+
+## Done when
+- [ ] Project `Property Inspection` exists and is selected
+- [ ] Drive, Sheets and Gmail APIs show "Enabled"
+- [ ] Audience is External and **In production** (or tell the developer it's greyed out)
+- [ ] Both emails are listed as test users
+- [ ] The OAuth client JSON is downloaded and kept private
