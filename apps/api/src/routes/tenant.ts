@@ -26,6 +26,12 @@ export function tenantRouter(ctx: Ctx) {
   r.get('/uploads/:id/status', wrap(async (req, res) => ok(res, await svc.uploadStatus(ctx, token(req), id(req)))));
   r.post('/uploads/:id/complete', wrap(async (req, res) => ok(res, await svc.completeUpload(ctx, token(req), id(req), req.body?.durationS))));
   r.delete('/uploads/:id', wrap(async (req, res) => ok(res, await svc.removeUpload(ctx, token(req), id(req)))));
+  r.get('/pdf', wrap(async (req, res) => {
+    const f = await svc.tenantPdf_(ctx, token(req));
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`);
+    res.send(f.data);
+  }));
   r.post('/submit', wrap(async (req, res) => ok(res, await svc.submit(ctx, token(req), req.body ?? {}, String(req.headers['user-agent'] ?? '')), 'Your inspection was received successfully.')));
   return r;
 }

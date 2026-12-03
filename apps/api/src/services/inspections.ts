@@ -267,10 +267,13 @@ export async function submit(ctx: Ctx, token: string, body: Record<string, unkno
     const row = await mustGet(store, first.id);
     if (row.status !== STATUS.INVITED) return { reference: row.reference, submittedAt: row.submitted_at, already: true };
     const now = ctx.now();
-    const a = validateSubmit(body, now);
+    const a = validateSubmit({ ...body, address: row.address || body.address }, now); // the landlord's address is kept as written
     const done = (await store.media.all(true)).filter((m) => m.inspection_id === row.id && m.status === 'DONE');
     const walk = done.filter((m) => m.kind === 'walkthrough');
-    if (!walk.some((m) => Number(m.duration_s) >= LIMITS.minVideoSeconds)) {
+    // Same rule as the paper-era form: some phones cannot report a video's length, so only reject when every length is known and too short.
+    const known = walk.every((m) => Number(m.duration_s) > 0);
+    const seconds = walk.reduce((t, m) => t + Number(m.duration_s || 0), 0);
+    if (!walk.length || (known && seconds < LIMITS.minVideoSeconds)) {
       throw Object.assign(new AppError(422, 'VIDEO_REQUIRED', `A walkthrough video of at least ${LIMITS.minVideoSeconds} seconds is required.`), { fields: ['walkthrough'] });
     }
     const drive = ctx.google!.drive;
@@ -391,6 +394,12 @@ export async function detail(ctx: Ctx, id: string) {
     folderUrl: row.drive_folder_id ? `https://drive.google.com/drive/folders/${encodeURIComponent(row.drive_folder_id)}` : null,
     hasPdf: Boolean(row.pdf_file_id),
   };
+}
+
+export async function tenantPdf_(ctx: Ctx, token: string) {
+  const { row } = await byToken(ctx, token);
+  if (row.status === STATUS.INVITED) throw new AppError(404, 'NO_REPORT', 'No signed form yet.');
+  return pdfFor(ctx, row.id);
 }
 
 export async function pdfFor(ctx: Ctx, id: string) {

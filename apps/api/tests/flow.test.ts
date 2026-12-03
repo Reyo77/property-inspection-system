@@ -91,6 +91,9 @@ describe('tenant flow', () => {
     const done = await request(s.app).post('/api/v1/public/submit').set('X-Invite-Token', inv.token).send(answers());
     expect(done.status, JSON.stringify(done.body)).toBe(200);
     expect(done.body.data.reference).toBe(inv.reference);
+    const mine = await request(s.app).get('/api/v1/public/pdf').set('X-Invite-Token', inv.token);
+    expect(mine.status).toBe(200);
+    expect(mine.headers['content-type']).toBe('application/pdf');
     const again = await request(s.app).post('/api/v1/public/submit').set('X-Invite-Token', inv.token).send(answers());
     expect(again.body.data.already).toBe(true);
 
@@ -138,6 +141,20 @@ describe('tenant flow', () => {
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     const pdf = [...s.drive.files.values()].find((f) => f.mimeType === 'application/pdf')!;
     expect(pdf.name).toContain('signé par le locataire');
+  });
+});
+
+describe('walkthrough length', () => {
+  it('rejects a known-short video but accepts one whose length the phone could not read', async () => {
+    const inv = await invite(false);
+    await upload(inv.token, 'walkthrough', mp4(), 'short.mp4', { durationS: 8 });
+    const short = await request(s.app).post('/api/v1/public/submit').set('X-Invite-Token', inv.token).send(answers());
+    expect(short.body.errorCode).toBe('VIDEO_REQUIRED');
+    await upload(inv.token, 'walkthrough', mp4(), 'unknown.mov');
+    const r = await request(s.app).post('/api/v1/public/submit').set('X-Invite-Token', inv.token).send(answers({ address: 'Somewhere else' }));
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const m = JSON.parse([...s.drive.files.values()].find((f) => f.name === 'submission.json')!.data.toString());
+    expect(m.tenant.address).toBe('1234 Rue Sainte-Catherine O, Apt 5');
   });
 });
 
